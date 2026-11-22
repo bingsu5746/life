@@ -71,7 +71,6 @@ export function GameStudyCard() {
       </div>
       <BarChart label="주마다 게임 시간" height={120} bars={r.weeks.map((w) => ({ label: w.label, value: w.game, title: `게임 ${hm(w.game)} · 공부 ${hm(w.study)}` }))} format={(v) => (v >= 60 ? `${Math.round((v / 60) * 10) / 10}시간` : `${v}분`)} />
       <BarChart label="주마다 공부 시간" height={120} bars={r.weeks.map((w) => ({ label: w.label, value: w.study, title: `공부 ${hm(w.study)} · 게임 ${hm(w.game)}` }))} format={(v) => (v >= 60 ? `${Math.round((v / 60) * 10) / 10}시간` : `${v}분`)} />
-      <small className="st-muted">Steam 은 하루 한 번 적은 기록이라 며칠 비면 뒤 날짜에 몰려요. 최근 8주까지.</small>
     </section>
   );
 }

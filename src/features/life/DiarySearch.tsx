@@ -64,7 +64,6 @@ export function DiarySearchPage() {
         <h2>일기 찾기</h2>
       </div>
       <input className="st-input dy-search" type="search" autoFocus value={q} onChange={(e) => setQuery(e.target.value)} placeholder="제목이나 내용에서 찾기" aria-label="일기 찾기" />
-      <p className="st-hint">띄어 쓴 말은 모두 들어간 일기만, "따옴표"는 그대로 한 덩어리, -말 은 그 말이 없는 일기만 찾아요.</p>
       <div className="dy-filters">
         <div className="st-chips" role="group" aria-label="기분">
           {[0, 1, 2, 3, 4, 5].map((m) => (
@@ -181,7 +180,6 @@ export function PastMePage() {
       <div className="st-page-head">
         <h2>과거의 나</h2>
       </div>
-      <p className="st-hint">지금 고민을 적으면, 비슷한 일을 겪었던 지난 일기를 찾아 그때 어떤 상황이었고 무엇을 했는지 보여 줘요. 일기에 쓴 내용만 보여 줘요.</p>
       <form
         className="st-form"
         onSubmit={(e) => {

@@ -686,7 +686,6 @@ function ImportSheet({ list, existing, onClose }: { list: WordList; existing: Wo
       )}
       {tab === 'mark' && (
         <div className="st-form">
-          <p className="st-hint">책·프린트에서 모르는 단어에 형광펜을 칠하고 찍으면, 칠한 영어 단어만 골라 넣어요. 이어서 칠한 낱말(숙어)은 한 줄로 묶어요. 뜻은 아래 「뜻 자동으로 채우기」로 넣을 수 있어요. 사진은 이 기기 안에서만 읽고 저장하지 않아요.</p>
           <input type="file" accept="image/*" multiple onChange={(e) => e.target.files?.length && void readMarked(e.target.files)} />
         </div>
       )}

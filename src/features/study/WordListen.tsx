@@ -178,7 +178,6 @@ export function WordListen() {
         </button>
         <h2>단어 듣기</h2>
       </div>
-      <p className="st-hint">등하교 길처럼 화면을 보기 어려울 때, 단어와 뜻을 차례로 읽어 줘요. 이어폰을 꽂고 시작하세요. 기기의 읽어 주기를 써서 화면을 끄거나 다른 앱으로 가면 멈추는 기기가 있어요 (켜 두는 동안 화면이 꺼지지 않게 해요).</p>
       <section className="st-card st-form">
         <label className="st-cond-time">
           들을 단어

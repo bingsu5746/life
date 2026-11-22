@@ -57,7 +57,6 @@ export function GradeCheck() {
           </button>
         )}
       </div>
-      <p className="st-hint">정답을 넣고 내 답을 고르면 바로 채점해요. 결과는 「기출·모의고사 풀이」로 저장할 수 있고, 틀린 번호는 거기서 오답 노트로 넣을 수 있어요. 쓰던 것은 이 기기에 임시로 남아요.</p>
       <section className="st-card st-form">
         <Field label="정답" hint={key.length ? `${key.length}문제` : '붙여 쓰면 한 글자가 한 문제 (예: 13524…), 주관식이 있으면 띄어 쓰기 (예: 1 3 12 5)'}>
           <textarea className="st-input" rows={2} value={dr.key} onChange={(e) => setDr({ ...dr, key: e.target.value })} placeholder="예: 3521443125" inputMode="numeric" />

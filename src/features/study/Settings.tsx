@@ -239,7 +239,6 @@ export function Settings({ cat: cat0 }: { cat?: string }) {
             <label className="st-toggle">
               <input type="checkbox" checked={d.settings.rainRemind !== false} onChange={(e) => setSettings({ rainRemind: e.target.checked ? undefined : false })} /> 일정 날 비 · 눈 예보 알림
             </label>
-            <small className="st-muted">달력에 일정이 있는 날 비 · 눈 올 확률이 50% 이상이면 전날 21시에 알려요 (날씨 위치 기준, 공부 일정은 빼고).</small>
           </section>
         </>
       )}
@@ -552,7 +551,6 @@ function BreakWordsSetting() {
         <h3 className="st-h">쉬는 시간 단어 알림</h3>
         {bw && <span className="st-pill">켜짐</span>}
       </div>
-      <p className="st-hint">학교 시간표의 교시가 끝나는 쉬는 시간에 자주 틀린 단어 3개를 휴대폰으로 보내요. 누르면 단어 연습으로 가요.</p>
       {!hasTT && <p className="st-hint bad">먼저 「학교」 설정에서 시간표를 넣어 주세요 (교시 수를 시간표로 알아요).</p>}
       <div className="st-inline wrap">
         <label className="st-cond-time">
@@ -617,7 +615,6 @@ function BedtimeSetting() {
         <h3 className="st-h">잘 시간 알림</h3>
         {br && <span className="st-pill">켜짐</span>}
       </div>
-      <p className="st-hint">다음 날 일어날 시각에서 잠 목표를 빼서 잘 시각을 정하고, 그보다 조금 먼저 휴대폰으로 알려요. 다음 날이 토 · 일요일이면 주말 시각으로 계산해요.</p>
       <div className="st-inline wrap">
         <label className="st-cond-time">
           잠 목표

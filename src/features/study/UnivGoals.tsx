@@ -39,7 +39,6 @@ export function UnivGoals() {
             <b>{sa ? `${sa.records}번 · ${sa.count}과목` : '없음'}</b>
           </div>
         </div>
-        <p className="st-hint">성적 칸에 넣은 내신 등급의 단순 평균이에요 (과목 단위 수는 반영하지 않아요). 모의고사는 과목마다 가장 최근 성적과 비교해요.</p>
         {!sa && (
           <button className="btn btn-sm" onClick={() => go('/exams/grades')}>
             성적 넣으러 가기

@@ -311,7 +311,6 @@ function ExamSheet({ exam, today, onClose }: { exam?: Exam; today: string; onClo
             ))}
           </div>
         </Field>
-        {kind === 'mock' && <p className="st-hint">모의고사 · 수능은 하루에 정해진 영역(국어 · 수학 · 영어 · 한국사 · 탐구 · 제2외국어/한문)을 봐요.</p>}
         {kind !== 'mock' && <Field group label="시험 보는 날">
           <div className="st-seg">
             <button type="button" className={!multi ? 'on' : ''} aria-pressed={!multi} onClick={() => setMulti(false)}>

@@ -12092,3 +12092,14 @@ button.mt-pill {
 .dy-square *::after {
   border-radius: 0 !important;
 }
+
+/* 메인 바로 가기: 아이콘 없이 글자만, 낮게 */
+.hm-quick {
+  gap: 6px;
+}
+.hm-quick button {
+  display: block;
+  padding: 9px 2px;
+  font-size: 0.8rem;
+  text-align: center;
+}

@@ -316,7 +316,6 @@ export function MoodWordsPage() {
       <div className="st-page-head">
         <h2>기분별 자주 쓴 말</h2>
       </div>
-      <p className="st-hint">기분이 좋은 날(좋음 · 최고)과 나쁜 날(나쁨 · 별로)의 일기에서 한쪽에 더 자주 나온 말이에요. 두 편 이상 나온 말만 세고, 누르면 그 말이 나온 일기를 찾아요.</p>
       <Col title="기분 좋은 날" days={r.goodDays} list={r.good} good />
       <Col title="기분 나쁜 날" days={r.badDays} list={r.bad} good={false} />
     </div>

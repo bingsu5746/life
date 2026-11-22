@@ -69,7 +69,6 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
   // 취미
   const hw = hobbyWeek(alive(d.hobbyLogs), ws);
   const hobbyMin = [...hw.values()].reduce((a, b) => a + b, 0);
-  const doing = alive(d.wishes).filter((w) => w.status === 'doing');
   // 영화
   const movies = alive(d.movies);
   const seen = movies.filter((m) => m.status === 'watched');
@@ -86,9 +85,8 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
   })();
   // 일기
   const diaryToday = d.diary[today] && !d.diary[today].deleted;
-  const diaryMonth = alive(d.diary).filter((e) => !e.auto && monthOf(e.id) === monthOf(today)).length;
 
-  const cards: Record<string, { lines: string[]; action?: { label: string; to: string }; badge?: { big: string; small: string }; streak?: number }> = {
+  const cards: Record<string, { lines: string[]; badge?: { big: string; small: string }; streak?: number }> = {
     study: {
       lines: [sum.total ? (sum.left ? `오늘 할 것 ${sum.left}개 남음` : '오늘 할 것 다 했어요') : '오늘 정해 둔 공부가 없어요', `오늘 공부 ${minutesText(studied)}`],
       badge: exam ? { big: dday(today, exam.date), small: exam.name } : undefined,
@@ -99,48 +97,31 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
         today,
       ),
     },
-    money: { lines: [`이번 달 쓴 돈 ${won(ms.out)}`, budget ? (budget - ms.out >= 0 ? `예산 ${won(budget - ms.out)} 남음` : `예산 ${won(ms.out - budget)} 넘음`) : ''].filter(Boolean), action: { label: '쓴 것 적기', to: '/money/new' } },
+    money: { lines: [`이번 달 쓴 돈 ${won(ms.out)}`, budget ? (budget - ms.out >= 0 ? `예산 ${won(budget - ms.out)} 남음` : `예산 ${won(ms.out - budget)} 넘음`) : ''].filter(Boolean) },
     hobby: {
-      lines: [
-        `이번 주 취미 ${minutesText(hobbyMin)}`,
-        [
-          seen.length ? `본 영화 ${seen.length}편` : '',
-          alive(d.records).filter((r) => r.status === 'have').length ? `LP·음반 ${alive(d.records).filter((r) => r.status === 'have').length}장` : '',
-          alive(d.games).filter((g) => g.status === 'playing').length ? `하는 게임 ${alive(d.games).filter((g) => g.status === 'playing').length}개` : '',
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        doing.length
-          ? `하는 중: ${doing
-              .slice(0, 2)
-              .map((w) => w.title)
-              .join(', ')}`
-          : '',
-      ].filter(Boolean),
+      lines: [`이번 주 취미 ${minutesText(hobbyMin)}`],
       badge: nextOpen ? { big: dday(today, nextOpen.release!), small: nextOpen.title } : undefined,
     },
     movies: {
-      lines: [`본 영화 ${seen.length}편 · 올해 ${seen.filter((m) => m.watched?.startsWith(today.slice(0, 4))).length}편`, `보고 싶어요 ${movies.length - seen.length}편`],
+      lines: [`올해 본 영화 ${seen.filter((m) => m.watched?.startsWith(today.slice(0, 4))).length}편`],
       badge: nextOpen ? { big: dday(today, nextOpen.release!), small: nextOpen.title } : undefined,
-      action: { label: '극장가', to: '/movies' },
     },
-    news: { lines: ['오늘의 국내 · 세계 뉴스', '세계 뉴스는 한국어로 옮기고, 원문도 볼 수 있어요'], action: { label: '뉴스 보기', to: '/news' } },
+    news: { lines: ['오늘의 국내 · 세계 뉴스'] },
     market: (() => {
       const m = d.settings.market;
-      if (!m) return { lines: ['공부로 은화를 벌어요', '은화로 오락 · 물건을 사고, 은행 · 주식도 있어요'], action: { label: '시장 열기', to: '/market' } };
+      if (!m) return { lines: ['공부로 은화를 벌어요'] };
       const v = marketView(d, m, today);
-      return { lines: [coin(v.balance), v.overdue ? '대출이 밀렸어요' : `오늘 +${coin(v.todayInc?.total ?? 0)} · 신용 ${v.credit.score}점`], action: { label: '상점', to: '/market/shop' } };
+      return { lines: [coin(v.balance), v.overdue ? '대출이 밀렸어요' : `오늘 +${coin(v.todayInc?.total ?? 0)}`] };
     })(),
-    ai: { lines: [aiToday ? `오늘 질문 ${aiToday}개` : '오늘은 아직 안 물어봤어요', '사진이나 글로 문제를 물어보세요'], action: { label: '질문하기', to: '/ai' } },
+    ai: { lines: [aiToday ? `오늘 질문 ${aiToday}개` : '오늘은 아직 안 물어봤어요'] },
     diary: {
-      lines: [diaryToday ? '오늘 일기를 썼어요' : '오늘 일기를 아직 안 썼어요', `이번 달 ${diaryMonth}편`],
+      lines: [diaryToday ? '오늘 일기를 썼어요' : '오늘 일기를 아직 안 썼어요'],
       streak: dayStreak(
         alive(d.diary)
           .filter((e) => !e.auto)
           .map((e) => e.id),
         today,
       ),
-      action: { label: diaryToday ? '오늘 일기 보기' : '오늘 일기 쓰기', to: `/diary/${today}` },
     },
   };
 
@@ -156,14 +137,13 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
       {on('quick') && (
         <nav className="hm-quick" aria-label="바로 가기">
           {[
-            { to: '/calendar', icon: 'exams', label: '달력' },
-            { to: '/plan', icon: 'target', label: '주간 계획' },
-            { to: '/week', icon: 'review', label: '통계' },
-            { to: '/checkin', icon: 'moon', label: '하루 마감', on: new Date().getHours() >= 20 },
-            { to: '/insights/coach', icon: 'area-ai', label: 'AI 코치' },
+            { to: '/calendar', label: '달력' },
+            { to: '/plan', label: '주간 계획' },
+            { to: '/week', label: '통계' },
+            { to: '/checkin', label: '하루 마감', on: new Date().getHours() >= 20 },
+            { to: '/insights/coach', label: 'AI 코치' },
           ].map((x) => (
             <button key={x.to} className={x.on ? 'on' : ''} onClick={() => go(x.to)}>
-              <Icon name={x.icon} />
               <span>{x.label}</span>
             </button>
           ))}
@@ -194,11 +174,7 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
                 <button className="hm-main" onClick={() => go(`/${a.key}`)}>
                   <span className="hm-title">
                     <Icon name={`area-${a.key}`} /> {a.label}
-                    {(c.streak ?? 0) >= 2 && (
-                      <span className="hm-streak" title={`${c.streak}일 연속`}>
-                        🔥 {c.streak}
-                      </span>
-                    )}
+                    {(c.streak ?? 0) >= 2 && <span className="hm-streak">{c.streak}일째</span>}
                   </span>
                   {c.badge && (
                     <span className="hm-dday">
@@ -212,11 +188,6 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
                     </span>
                   ))}
                 </button>
-                {c.action && (
-                  <button className="btn btn-sm hm-act" onClick={() => go(c.action!.to)}>
-                    {c.action.label}
-                  </button>
-                )}
               </section>
             );
           })}

@@ -52,7 +52,6 @@ export function ExamPlanPage({ id }: { id: string }) {
       ) : !plan?.on || !result ? (
         <section className="st-card st-form">
           <h3 className="st-h">하루에 쓸 수 있는 시간</h3>
-          <p className="st-sub">시험 범위의 줄마다 처음 공부할 날을 정하고, 마감 전에는 복습과 시험 전날 훑어보기를 넣어 드려요. 못 한 건 남은 날에 다시 나눠요.</p>
           <TimeInputs value={plan ?? base} onChange={save} />
           {(sug.weekday !== (plan?.weekday ?? DEFAULT_PLAN.weekday) || sug.weekend !== (plan?.weekend ?? DEFAULT_PLAN.weekend)) && (
             <button className="st-link" onClick={() => save(sug)}>

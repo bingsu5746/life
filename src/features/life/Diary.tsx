@@ -401,7 +401,7 @@ function Write({ date, today }: { date: string; today: string }) {
       </div>
       {changed && (fromDraft || !mood) && (
         <p className="st-hint">
-          {fromDraft ? '임시저장한 글을 불러왔어요.' : '기분을 고르면 나갈 때 저절로 저장돼요.'}{' '}
+          {fromDraft ? '임시저장한 글을 불러왔어요.' : ''}{' '}
           <button className="st-link" onClick={discardDraft}>
             버리기
           </button>
@@ -409,7 +409,7 @@ function Write({ date, today }: { date: string; today: string }) {
       )}
       <section className="st-card st-form">
         <span className="st-label">
-          오늘의 기분 <small className="st-muted">(꼭 골라 주세요)</small>
+          오늘의 기분
         </span>
         <div className="st-seg dy-moods" role="radiogroup" aria-label="오늘의 기분">
           {[1, 2, 3, 4, 5].map((m) => (
@@ -515,7 +515,6 @@ function Form() {
       <ImportDiary />
       <YearShift />
       <section className="st-card st-form">
-        <p className="st-sub">제목과 본문, 기분은 항상 있어요. 아래에서 매일 쓸 칸을 골라 보세요.</p>
         {DIARY_PARTS.map((p) => {
           const on = form.parts.includes(p.key);
           return (

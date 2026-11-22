@@ -25,7 +25,6 @@ export function VacationCard({ compact }: { compact?: boolean }) {
             만들기
           </button>
         </div>
-        <p className="st-hint">방학 기간 · 하루 공부 목표 · 방학 동안 할 것을 정하면 얼마나 지켰는지 보여 줘요.</p>
         {edit && <VacSheet onClose={() => setEdit(false)} />}
       </section>
     );

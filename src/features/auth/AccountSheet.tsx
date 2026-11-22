@@ -224,7 +224,6 @@ function SyncInfo() {
       <button className="btn btn-sm" disabled={i.status === 'syncing'} onClick={() => void syncAll().then(() => toast('서버와 맞췄어요'))}>
         지금 맞추기
       </button>
-      <small className="st-muted">다른 기기에서 넣은 것이 안 보이면 「지금 맞추기」를 눌러 보세요. 앱으로 돌아올 때 · 켜 둔 동안 3분마다 저절로도 맞춰요.</small>
     </div>
   );
 }

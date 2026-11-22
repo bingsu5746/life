@@ -175,7 +175,6 @@ export function EventSheet({ date, ev, on, init, onClose }: { date: DateStr; ev?
                 <SubjectPicker value={subjectId} onChange={setSubjectId} />
               </Field>
             )}
-            {study && <small className="st-hint">일정이 끝나면 그 시간이 공부 기록에 저절로 들어가요. 안 간 날은 「이 날만 지우기」를 누르면 기록도 빠져요.</small>}
           </>
         )}
         <Field label="알림">

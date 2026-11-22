@@ -647,7 +647,6 @@ function PlaceTime({ sessions, today }: { sessions: StudySession[]; today: strin
           {rows(r.slots)}
         </>
       )}
-      <small className="st-muted">한 번 평균은 스톱워치·직접 넣은 기록으로 세요 (뽀모도로는 길이가 정해져 있어서 빼요). 시간대는 타이머 기록만.</small>
     </section>
   );
 }

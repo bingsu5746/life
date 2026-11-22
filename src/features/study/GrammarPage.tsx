@@ -16,7 +16,6 @@ export function GrammarPage({ open: open0 }: { open?: string }) {
       <div className="st-page-head">
         <h2>영어 어법</h2>
       </div>
-      <p className="st-hint">수능 · 모의고사 어법 문제(밑줄 친 것 중 어법상 틀린 것 고르기)에서 따져 보는 유형들이에요. 영어 오답 노트에서 「어법 유형」을 고르면 유형마다 모아 보여 줘요.</p>
       {weak.length > 0 && (
         <section className="st-card">
           <h3 className="st-h">내가 자주 틀리는 유형</h3>
