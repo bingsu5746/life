@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NOISE_NAME, playNoise, setNoiseVolume, stopNoise, type NoiseKind } from '../../lib/noise';
 import { embedUrl, parseYoutube, type YtRef } from '../../lib/youtube';
-import { examSoundUrl, loadSound, saveSound } from '../../lib/soundStore';
+import { examSoundUrl, listeningInfo, listeningSrc, loadSound, middleRange, saveSound, setListening } from '../../lib/soundStore';
 import { addSession } from './actions';
 import { alive } from './model';
 import { encodeQ, hhmm, MOCK_SUBJECTS, mockMinutes, mockSection, mockView, QUESTION_COUNT, qSeconds, slowest, startPerQ, switchQ, type MockState } from './mockExam';
@@ -397,39 +397,46 @@ export function MockExamPage() {
   );
 }
 
-/** 영어 듣기 음원: 이 기기에 넣어 두면 영어 영역을 시작할 때 바로 틀어 준다 (수능처럼 시험 시작과 함께 듣기) */
+/** 영어 듣기: 파일이나 링크를 넣어 두면 다음 영어 영역을 시작할 때 한 번 틀고, 다 들으면 지운다 */
 function ListeningPicker() {
-  const [name, setName] = useState<string | null>(null);
-  useEffect(() => {
+  const [info, setInfo] = useState(listeningInfo);
+  const [link, setLink] = useState('');
+  const put = async (v: Parameters<typeof setListening>[0]) => {
     try {
-      setName(localStorage.getItem('my-study.listening.name'));
+      await setListening(v);
+      setInfo(listeningInfo());
+      setLink('');
     } catch {
-      /* 무시 */
+      toast('영어 듣기를 넣지 못했어요');
     }
-  }, []);
+  };
+  if (info)
+    return (
+      <div className="mk-listen">
+        <small className="st-muted">영어 듣기: {info.name} (다음 영어 영역에서 한 번)</small>
+        <button className="st-link" onClick={() => void put(null)}>
+          빼기
+        </button>
+      </div>
+    );
   return (
     <div className="mk-listen">
       <label className="st-link mk-sound">
-        {name ? '영어 듣기 파일 바꾸기' : '영어 듣기 파일 넣기'}
-        <input
-          type="file"
-          accept="audio/*"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            await saveSound('listening', f);
-            try {
-              localStorage.setItem('my-study.listening.name', f.name.slice(0, 80));
-            } catch {
-              /* 무시 */
-            }
-            setName(f.name);
-            toast('영어 듣기 파일을 이 기기에 넣었어요 · 영어 영역을 시작하면 바로 틀어요');
-          }}
-        />
+        영어 듣기 파일 넣기
+        <input type="file" accept="audio/*" hidden onChange={(e) => e.target.files?.[0] && void put({ file: e.target.files[0] })} />
       </label>
-      {name && <small className="st-muted">지금 파일: {name} (영어 영역 시작과 함께 재생)</small>}
+      <form
+        className="st-inline"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const u = link.trim();
+          if (!/^https?:\/\/\S+$/i.test(u)) return toast('링크를 확인해 주세요');
+          void put({ url: u });
+        }}
+      >
+        <input className="st-input sm" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="또는 듣기 링크 (mp3)" aria-label="영어 듣기 링크" />
+        {link.trim() && <button className="btn btn-sm">넣기</button>}
+      </form>
     </div>
   );
 }
@@ -473,16 +480,35 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
   useEffect(() => {
     let url: string | null = null;
     let a: HTMLAudioElement | null = null;
+    let gone = false;
     void examSoundUrl().then((u) => {
-      if (!u) return;
+      // 받는 사이 화면을 나갔으면 틀지 않는다 (안 그러면 소리가 계속 남음)
+      if (!u || gone) {
+        if (u?.startsWith('blob:')) URL.revokeObjectURL(u);
+        return;
+      }
       url = u;
       a = new Audio(u);
-      a.loop = true;
+      // 처음 · 마지막 10분(종소리 등)은 빼고 가운데만 되풀이. 시작은 가운데 아무 곳에서
+      const el = a;
+      el.onloadedmetadata = () => {
+        const [from, to] = middleRange(el.duration);
+        if (to > from) el.currentTime = from + Math.random() * (to - from) * 0.8;
+      };
+      el.ontimeupdate = () => {
+        const [from, to] = middleRange(el.duration);
+        if (to > from && (el.currentTime >= to || el.currentTime < from)) el.currentTime = from;
+      };
+      el.onended = () => {
+        el.currentTime = middleRange(el.duration)[0];
+        void el.play().catch(() => {});
+      };
       a.volume = vol;
       audio.current = a;
       void a.play().catch(() => {});
     });
     return () => {
+      gone = true;
       a?.pause();
       if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
     };
@@ -496,13 +522,21 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
     let url: string | null = null;
     let a: HTMLAudioElement | null = null;
     let gone = false;
-    void loadSound('listening')
-      .then((b) => {
-        if (!b || gone) return;
-        url = URL.createObjectURL(b);
-        a = new Audio(url);
+    void listeningSrc()
+      .then((src) => {
+        if (!src || gone) {
+          if (src?.startsWith('blob:')) URL.revokeObjectURL(src);
+          return;
+        }
+        url = src;
+        a = new Audio(src);
         listen.current = a;
-        a.onended = () => setListenState('ended');
+        // 한 번 들으면 끝: 다 들으면 지운다
+        a.onended = () => {
+          setListenState('ended');
+          void setListening(null);
+        };
+        a.onerror = () => setListenState('blocked');
         // 시험을 시작한 지 시간이 지났으면(다시 연 화면) 그만큼 넘겨서
         const off = (Date.now() - state.startedAt) / 1000;
         a.onloadedmetadata = () => {
@@ -520,7 +554,7 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
     return () => {
       gone = true;
       a?.pause();
-      if (url) URL.revokeObjectURL(url);
+      if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
       listen.current = null;
       setListenState('none');
     };
@@ -532,6 +566,8 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
   useEffect(() => {
     if (v?.done) {
       audio.current?.pause();
+      // 듣기를 틀었던 영어 시험이 끝나면 듣기 파일 · 링크는 지운다 (한 번만)
+      if (listen.current) void setListening(null);
       listen.current?.pause();
     }
   }, [v?.done]);
