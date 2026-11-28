@@ -225,13 +225,15 @@ function MyAudio({ onStart }: { onStart: () => void }) {
               ＋ 파일 넣기
               <input
                 type="file"
-                accept="audio/*"
+                accept={SOUND_ACCEPT}
                 hidden
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
+                  e.target.value = '';
                   if (!f) return;
                   const id = Math.random().toString(36).slice(2, 10);
-                  await saveSound(`focus:${id}`, f);
+                  const err = await keepSound(`focus:${id}`, f);
+                  if (err) return toast(err);
                   keep([...list, { id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 30) }].slice(-20));
                   setOpen(false);
                   void play(id);
@@ -614,8 +616,11 @@ function ExamSoundPicker() {
   );
 }
 
-/** 소리 파일로 고를 수 있는 것: 음원 + 영상(소리만 씀) + 흔한 확장자 (기기가 종류를 모르는 파일도 고를 수 있게) */
-const SOUND_ACCEPT = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4';
+/**
+ * 소리 파일 고르기: 종류를 막지 않는다. 아이패드 · 아이폰은 accept 를 걸면 mp3 도 흐리게 나와 못 고를 때가 있어서,
+ * 아무 파일이나 고르게 하고 틀 수 있는지는 고른 뒤에 본다 (keepSound · whenReady)
+ */
+const SOUND_ACCEPT = undefined;
 
 /** 이 기기에서 틀 수 있는지 보고 저장. 안 되면 까닭을 돌려준다 */
 async function keepSound(key: string, f: File): Promise<string | null> {
