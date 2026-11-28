@@ -548,7 +548,21 @@ function ListeningPicker() {
     <div className="mk-listen">
       <label className="st-link mk-sound">
         영어 듣기 파일 넣기
-        <input type="file" accept="audio/*" hidden onChange={(e) => e.target.files?.[0] && void put({ file: e.target.files[0] })} />
+        <input
+          type="file"
+          accept={SOUND_ACCEPT}
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            const url = URL.createObjectURL(f);
+            const ok = await whenReady(new Audio(url), 'loadedmetadata', 15_000);
+            URL.revokeObjectURL(url);
+            if (!ok) return toast(`이 기기에서 틀 수 없는 파일이에요 (${f.name})`);
+            void put({ file: f });
+          }}
+        />
       </label>
       <form
         className="st-inline"
@@ -572,26 +586,57 @@ const secText = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초
 
 function ExamSoundPicker() {
   const [has, setHas] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     void examSoundUrl().then((u) => setHas(!!u));
   }, []);
   return (
     <label className="st-link mk-sound">
-      {has ? '시험장 소리 바꾸기' : '시험장 소리 파일 넣기'}
+      {busy ? '넣는 중…' : has ? '시험장 소리 바꾸기' : '시험장 소리 파일 넣기'}
       <input
         type="file"
-        accept="audio/*"
+        accept={SOUND_ACCEPT}
         hidden
+        disabled={busy}
         onChange={async (e) => {
           const f = e.target.files?.[0];
+          e.target.value = '';
           if (!f) return;
-          await saveSound('exam', f);
+          setBusy(true);
+          const err = await keepSound('exam', f);
+          setBusy(false);
+          if (err) return toast(err);
           setHas(true);
           toast('시험장 소리를 이 기기에 넣었어요');
         }}
       />
     </label>
   );
+}
+
+/** 소리 파일로 고를 수 있는 것: 음원 + 영상(소리만 씀) + 흔한 확장자 (기기가 종류를 모르는 파일도 고를 수 있게) */
+const SOUND_ACCEPT = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.webm,.mp4';
+
+/** 이 기기에서 틀 수 있는지 보고 저장. 안 되면 까닭을 돌려준다 */
+async function keepSound(key: string, f: File): Promise<string | null> {
+  const mb = Math.round(f.size / 1_048_576);
+  const url = URL.createObjectURL(f);
+  try {
+    const ok = await whenReady(new Audio(url), 'loadedmetadata', 15_000);
+    if (!ok) return `이 기기에서 틀 수 없는 파일이에요 (${f.name})`;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  try {
+    // 큰 파일은 저장 공간을 오래 쓰도록 부탁해 둔다 (브라우저가 정리할 때 지우지 않게)
+    await navigator.storage?.persist?.().catch(() => false);
+    const est = await navigator.storage?.estimate?.().catch(() => undefined);
+    if (est?.quota && est.usage !== undefined && est.quota - est.usage < f.size) return `저장 공간이 모자라요 (파일 ${mb}MB, 남은 공간 ${Math.round((est.quota - est.usage) / 1_048_576)}MB)`;
+    await saveSound(key, f);
+    return null;
+  } catch (e) {
+    return `파일(${mb}MB)을 저장하지 못했어요${e instanceof Error && e.message ? `: ${e.message}` : ''}`;
+  }
 }
 
 function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: MockState; onUpdate: (s: MockState) => void; onRestart: () => void; onFinish: () => void; onQuit: () => void }) {
