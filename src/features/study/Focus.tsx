@@ -371,65 +371,125 @@ function whenReady(el: HTMLAudioElement, ev: 'loadedmetadata' | 'canplay', ms = 
 /** 영어: 미리 받아 둔 시험장 소리 · 듣기를 시험 화면에 넘긴다 (같은 시작 시각일 때만 쓴다) */
 let handoff: { startedAt: number; exam: HTMLAudioElement | null; listen: HTMLAudioElement | null } | null = null;
 
-/** 영어 영역 시작 전: 시험장 소리와 듣기를 다 받아 둔 뒤, 두 소리와 시계를 한꺼번에 시작한다 */
-function MockPrep({ base, onStart, onCancel }: { base: Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }; onStart: (s: MockState) => void; onCancel: () => void }) {
+/** 소리가 실제로 흘러나오기 시작할 때까지 (실패 · 시간 초과면 false) */
+function whenPlaying(el: HTMLAudioElement, ms = 45_000): Promise<boolean> {
+  return new Promise((ok) => {
+    const t0 = Date.now();
+    const tick = () => {
+      if (el.error) return ok(false);
+      if (!el.paused && el.currentTime > 0.05 && el.readyState >= 3) return ok(true);
+      if (Date.now() - t0 > ms) return ok(false);
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+/** 미리 만들어 둔 소리 (모의고사 화면을 열 때 만든다). 누르는 순간 바로 틀 수 있게 */
+type Pre = { exam: HTMLAudioElement | null; listen: HTMLAudioElement | null };
+async function makePre(): Promise<Pre> {
+  const [eu, lu] = await Promise.all([examSoundUrl().catch(() => null), listeningSrc().catch(() => null)]);
+  const mk = (u: string | null) => {
+    if (!u) return null;
+    const a = new Audio(u);
+    a.preload = 'auto';
+    return a;
+  };
+  return { exam: mk(eu), listen: mk(lu) };
+}
+/**
+ * 누른 순간(손가락 동작 안)에 소리 없이 튼다. 아이패드 · 아이폰은 누르기 전에는 음원을 받지 않고,
+ * 누름 없이 틀면 막기 때문. 이렇게 틀어 두면 받기 시작하고, 나중에 소리를 켜도 막히지 않는다
+ */
+function primePlay(pre: Pre): Promise<boolean> {
+  return Promise.all(
+    [pre.exam, pre.listen].map((el) => {
+      if (!el) return true;
+      el.muted = true;
+      return el.play().then(
+        () => true,
+        // 기기가 막은 것만 실패로 친다 (파일 · 링크 문제는 뒤에서 따로 본다)
+        (e: unknown) => !(e instanceof DOMException && e.name === 'NotAllowedError'),
+      );
+    }),
+  ).then((r) => r.every(Boolean));
+}
+
+/** 영어 영역 시작: 소리 없이 틀어 둔 시험장 소리 · 듣기가 둘 다 나오기 시작하면, 처음으로 돌려 소리를 켜고 시계를 함께 시작한다 */
+function MockPrep({ base, pre, primed, onStart, onCancel }: { base: Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }; pre: Pre | null; primed: Promise<boolean> | null; onStart: (s: MockState) => void; onCancel: () => void }) {
   const [phase, setPhase] = useState<'loading' | 'tap' | 'nolisten'>('loading');
-  const els = useRef<{ exam: HTMLAudioElement | null; listen: HTMLAudioElement | null }>({ exam: null, listen: null });
-  const start = async () => {
-    const { exam, listen } = els.current;
-    try {
-      await Promise.all([exam?.play(), listen?.play()]);
-    } catch {
-      // 기기가 저절로 틀기를 막았으면 한 번 눌러서 시작
-      exam?.pause();
-      listen?.pause();
-      if (listen) listen.currentTime = 0;
-      setPhase('tap');
+  const els = useRef<Pre>(pre ?? { exam: null, listen: null });
+  const run = useRef(0);
+  const go = async (p: Promise<boolean> | null) => {
+    const my = ++run.current;
+    setPhase('loading');
+    if (!p) {
+      // 미리 못 만들었으면 지금 만든다 (이때는 기기가 막으면 「시작」을 한 번 더 눌러야 함)
+      if (!els.current.exam && !els.current.listen) els.current = await makePre();
+      p = primePlay(els.current);
+    }
+    if (!(await p)) {
+      if (my === run.current) setPhase('tap');
       return;
     }
+    if (my !== run.current) return;
+    const { exam, listen } = els.current;
+    const [okExam, okListen] = await Promise.all([exam ? whenPlaying(exam) : true, listen ? whenPlaying(listen) : true]);
+    if (my !== run.current) return;
+    if (listen && !okListen) {
+      listen.pause();
+      setPhase('nolisten');
+      return;
+    }
+    if (exam && !okExam) {
+      exam.pause();
+      els.current.exam = null;
+    }
+    // 둘 다 나오기 시작: 듣기는 처음으로, 시험장 소리는 가운데 아무 곳으로 옮기고 소리를 켠다
+    if (listen) listen.currentTime = 0;
+    if (els.current.exam) {
+      seekMiddle(els.current.exam);
+      loopMiddle(els.current.exam);
+    }
+    for (const el of [els.current.exam, listen]) if (el) el.muted = false;
     const startedAt = Date.now();
-    handoff = { startedAt, exam, listen };
+    handoff = { startedAt, exam: els.current.exam, listen };
     onStart({ ...base, startedAt, perQ: base.perQ ? startPerQ(startedAt) : undefined });
   };
   useEffect(() => {
-    let gone = false;
-    void (async () => {
-      const [eu, lu] = await Promise.all([examSoundUrl().catch(() => null), listeningSrc().catch(() => null)]);
-      if (gone) return;
-      const exam = eu ? new Audio(eu) : null;
-      const listen = lu ? new Audio(lu) : null;
-      els.current = { exam, listen };
-      for (const el of [exam, listen]) if (el) el.preload = 'auto';
-      if (exam && (await whenReady(exam, 'loadedmetadata'))) {
-        seekMiddle(exam);
-        loopMiddle(exam);
-      }
-      const [, okListen] = await Promise.all([exam ? whenReady(exam, 'canplay') : true, listen ? whenReady(listen, 'canplay') : true]);
-      if (gone) return;
-      if (!okListen) {
-        els.current.listen = null;
-        setPhase('nolisten');
-        return;
-      }
-      void start();
-    })();
+    void go(primed);
     return () => {
-      gone = true;
+      run.current++;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const cancel = () => {
+    run.current++;
     els.current.exam?.pause();
     els.current.listen?.pause();
     onCancel();
   };
   return (
     <div className="st-page narrow mk-prep">
-      <p>{phase === 'loading' ? '시험장 소리와 영어 듣기를 받는 중…' : phase === 'tap' ? '준비됐어요' : '영어 듣기를 불러오지 못했어요'}</p>
+      <p>{phase === 'loading' ? (els.current.listen ? '영어 듣기를 받는 중…' : '준비하는 중…') : phase === 'tap' ? '눌러서 시작해 주세요' : '영어 듣기를 불러오지 못했어요'}</p>
       <div className="st-inline">
-        {phase !== 'loading' && (
-          <button className="btn btn-primary" onClick={() => void start()}>
-            {phase === 'nolisten' ? '듣기 없이 시작' : '시작'}
+        {phase === 'tap' && (
+          <button
+            className="btn btn-primary"
+            onClick={() => void go(primePlay(els.current))}
+          >
+            시작
+          </button>
+        )}
+        {phase === 'nolisten' && (
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              els.current.listen = null;
+              void go(primePlay(els.current));
+            }}
+          >
+            듣기 없이 시작
           </button>
         )}
         <button className="btn" onClick={cancel}>
@@ -443,7 +503,23 @@ function MockPrep({ base, onStart, onCancel }: { base: Omit<MockState, 'startedA
 /** 모의고사 보기: 과목 고르기 → 시험 화면 */
 export function MockExamPage() {
   const [state, setState] = useState<MockState | null>(loadMock);
-  const [prep, setPrep] = useState<(Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }) | null>(null);
+  const [prep, setPrep] = useState<{ base: Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }; pre: Pre | null; primed: Promise<boolean> | null } | null>(null);
+  // 영어 시험장 소리 · 듣기는 이 화면을 열 때 미리 만들어 둔다 (파일 · 링크를 바꾸면 다시)
+  const pre = useRef<Pre | null>(null);
+  const [soundVer, setSoundVer] = useState(0);
+  const choosing = !state && !prep;
+  useEffect(() => {
+    let gone = false;
+    pre.current = null;
+    // 과목 고르는 화면일 때만 (시험을 마치고 돌아오면 다시 만든다: 한 번 쓴 듣기는 빠졌으니)
+    if (!choosing) return;
+    void makePre().then((x) => {
+      if (!gone) pre.current = x;
+    });
+    return () => {
+      gone = true;
+    };
+  }, [soundVer, choosing]);
   const [title, setTitle] = useState('과학탐구');
   // 문항별 시간 재기 (켜 두면 시험 화면에 번호판이 나온다)
   const [perQOn, setPerQOn] = useState(() => {
@@ -465,7 +541,9 @@ export function MockExamPage() {
   if (prep && !state)
     return (
       <MockPrep
-        base={prep}
+        base={prep.base}
+        pre={prep.pre}
+        primed={prep.primed}
         onStart={(s) => {
           setPrep(null);
           set(s);
@@ -505,7 +583,7 @@ export function MockExamPage() {
             className="mk-item"
             onClick={() =>
               // 영어: 시험장 소리 · 듣기를 다 받은 뒤 소리와 시계를 한꺼번에 시작
-              s.key === 'english' ? setPrep({ key: s.key, perQ: perQOn }) : set({ key: s.key, title: s.key.startsWith('inquiry') ? title : undefined, startedAt: Date.now(), perQ: perQOn ? startPerQ(Date.now()) : undefined })
+              s.key === 'english' ? setPrep({ base: { key: s.key, perQ: perQOn }, pre: pre.current, primed: pre.current ? primePlay(pre.current) : null }) : set({ key: s.key, title: s.key.startsWith('inquiry') ? title : undefined, startedAt: Date.now(), perQ: perQOn ? startPerQ(Date.now()) : undefined })
             }
           >
             <b>{s.key.startsWith('inquiry') ? s.name.replace('탐구', title) : s.name}</b>
@@ -518,20 +596,21 @@ export function MockExamPage() {
       <label className="st-toggle">
         <input type="checkbox" checked={perQOn} onChange={(e) => togglePerQ(e.target.checked)} /> 문항별 시간 재기 (문제를 옮길 때마다 번호를 눌러요. 끝나면 오래 걸린 번호를 보여 줘요)
       </label>
-      <ExamSoundPicker />
-      <ListeningPicker />
+      <ExamSoundPicker onChange={() => setSoundVer((v) => v + 1)} />
+      <ListeningPicker onChange={() => setSoundVer((v) => v + 1)} />
     </div>
   );
 }
 
 /** 영어 듣기: 파일이나 링크를 넣어 두면 다음 영어 영역을 시작할 때 한 번 틀고, 다 들으면 지운다 */
-function ListeningPicker() {
+function ListeningPicker({ onChange }: { onChange: () => void }) {
   const [info, setInfo] = useState(listeningInfo);
   const [link, setLink] = useState('');
   const put = async (v: Parameters<typeof setListening>[0]) => {
     try {
       await setListening(v);
       setInfo(listeningInfo());
+      onChange();
       setLink('');
     } catch {
       toast('영어 듣기를 넣지 못했어요');
@@ -586,7 +665,7 @@ function ListeningPicker() {
 const qName = (key: string, q: number) => (key === 'inquiry2' && q > 20 ? `②${q - 20}` : String(q));
 const secText = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`);
 
-function ExamSoundPicker() {
+function ExamSoundPicker({ onChange }: { onChange: () => void }) {
   const [has, setHas] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -609,6 +688,7 @@ function ExamSoundPicker() {
           setBusy(false);
           if (err) return toast(err);
           setHas(true);
+          onChange();
           toast('시험장 소리를 이 기기에 넣었어요');
         }}
       />
