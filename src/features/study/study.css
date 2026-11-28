@@ -12103,3 +12103,10 @@ button.mt-pill {
   font-size: 0.8rem;
   text-align: center;
 }
+
+/* 영어 모의고사 시작 전: 소리 받는 중 */
+.mk-prep {
+  display: grid;
+  gap: 12px;
+  padding-top: 24px;
+}

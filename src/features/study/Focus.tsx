@@ -332,9 +332,116 @@ function saveMock(s: MockState | null) {
   }
 }
 
+/** 시험장 소리: 처음 · 마지막 10분(종소리 등)은 빼고 가운데만 되풀이 */
+function loopMiddle(el: HTMLAudioElement) {
+  el.ontimeupdate = () => {
+    const [from, to] = middleRange(el.duration);
+    if (to > from && (el.currentTime >= to || el.currentTime < from)) el.currentTime = from;
+  };
+  el.onended = () => {
+    el.currentTime = middleRange(el.duration)[0];
+    void el.play().catch(() => {});
+  };
+}
+/** 가운데 구간의 아무 곳 (매번 같은 소리로 시작하지 않게) */
+function seekMiddle(el: HTMLAudioElement) {
+  const [from, to] = middleRange(el.duration);
+  if (to > from) el.currentTime = from + Math.random() * (to - from) * 0.8;
+}
+/** 소리가 끊김 없이 나올 만큼 받아질 때까지 (실패 · 시간 초과면 false) */
+function whenReady(el: HTMLAudioElement, ev: 'loadedmetadata' | 'canplay', ms = 20_000): Promise<boolean> {
+  if (el.readyState >= (ev === 'canplay' ? 3 : 1)) return Promise.resolve(true);
+  return new Promise((ok) => {
+    const done = (v: boolean) => {
+      clearTimeout(t);
+      el.removeEventListener(ev, yes);
+      el.removeEventListener('error', no);
+      ok(v);
+    };
+    const yes = () => done(true);
+    const no = () => done(false);
+    const t = setTimeout(no, ms);
+    el.addEventListener(ev, yes);
+    el.addEventListener('error', no);
+  });
+}
+
+/** 영어: 미리 받아 둔 시험장 소리 · 듣기를 시험 화면에 넘긴다 (같은 시작 시각일 때만 쓴다) */
+let handoff: { startedAt: number; exam: HTMLAudioElement | null; listen: HTMLAudioElement | null } | null = null;
+
+/** 영어 영역 시작 전: 시험장 소리와 듣기를 다 받아 둔 뒤, 두 소리와 시계를 한꺼번에 시작한다 */
+function MockPrep({ base, onStart, onCancel }: { base: Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }; onStart: (s: MockState) => void; onCancel: () => void }) {
+  const [phase, setPhase] = useState<'loading' | 'tap' | 'nolisten'>('loading');
+  const els = useRef<{ exam: HTMLAudioElement | null; listen: HTMLAudioElement | null }>({ exam: null, listen: null });
+  const start = async () => {
+    const { exam, listen } = els.current;
+    try {
+      await Promise.all([exam?.play(), listen?.play()]);
+    } catch {
+      // 기기가 저절로 틀기를 막았으면 한 번 눌러서 시작
+      exam?.pause();
+      listen?.pause();
+      if (listen) listen.currentTime = 0;
+      setPhase('tap');
+      return;
+    }
+    const startedAt = Date.now();
+    handoff = { startedAt, exam, listen };
+    onStart({ ...base, startedAt, perQ: base.perQ ? startPerQ(startedAt) : undefined });
+  };
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      const [eu, lu] = await Promise.all([examSoundUrl().catch(() => null), listeningSrc().catch(() => null)]);
+      if (gone) return;
+      const exam = eu ? new Audio(eu) : null;
+      const listen = lu ? new Audio(lu) : null;
+      els.current = { exam, listen };
+      for (const el of [exam, listen]) if (el) el.preload = 'auto';
+      if (exam && (await whenReady(exam, 'loadedmetadata'))) {
+        seekMiddle(exam);
+        loopMiddle(exam);
+      }
+      const [, okListen] = await Promise.all([exam ? whenReady(exam, 'canplay') : true, listen ? whenReady(listen, 'canplay') : true]);
+      if (gone) return;
+      if (!okListen) {
+        els.current.listen = null;
+        setPhase('nolisten');
+        return;
+      }
+      void start();
+    })();
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const cancel = () => {
+    els.current.exam?.pause();
+    els.current.listen?.pause();
+    onCancel();
+  };
+  return (
+    <div className="st-page narrow mk-prep">
+      <p>{phase === 'loading' ? '시험장 소리와 영어 듣기를 받는 중…' : phase === 'tap' ? '준비됐어요' : '영어 듣기를 불러오지 못했어요'}</p>
+      <div className="st-inline">
+        {phase !== 'loading' && (
+          <button className="btn btn-primary" onClick={() => void start()}>
+            {phase === 'nolisten' ? '듣기 없이 시작' : '시작'}
+          </button>
+        )}
+        <button className="btn" onClick={cancel}>
+          취소
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** 모의고사 보기: 과목 고르기 → 시험 화면 */
 export function MockExamPage() {
   const [state, setState] = useState<MockState | null>(loadMock);
+  const [prep, setPrep] = useState<(Omit<MockState, 'startedAt' | 'perQ'> & { perQ: boolean }) | null>(null);
   const [title, setTitle] = useState('과학탐구');
   // 문항별 시간 재기 (켜 두면 시험 화면에 번호판이 나온다)
   const [perQOn, setPerQOn] = useState(() => {
@@ -353,6 +460,17 @@ export function MockExamPage() {
     }
   };
   const set = (s: MockState | null) => (setState(s), saveMock(s));
+  if (prep && !state)
+    return (
+      <MockPrep
+        base={prep}
+        onStart={(s) => {
+          setPrep(null);
+          set(s);
+        }}
+        onCancel={() => setPrep(null)}
+      />
+    );
   if (state)
     return (
       <MockScreen
@@ -380,7 +498,14 @@ export function MockExamPage() {
       </div>
       <div className="mk-list">
         {MOCK_SUBJECTS.map((s) => (
-          <button key={s.key} className="mk-item" onClick={() => set({ key: s.key, title: s.key.startsWith('inquiry') ? title : undefined, startedAt: Date.now(), perQ: perQOn ? startPerQ(Date.now()) : undefined })}>
+          <button
+            key={s.key}
+            className="mk-item"
+            onClick={() =>
+              // 영어: 시험장 소리 · 듣기를 다 받은 뒤 소리와 시계를 한꺼번에 시작
+              s.key === 'english' ? setPrep({ key: s.key, perQ: perQOn }) : set({ key: s.key, title: s.key.startsWith('inquiry') ? title : undefined, startedAt: Date.now(), perQ: perQOn ? startPerQ(Date.now()) : undefined })
+            }
+          >
             <b>{s.key.startsWith('inquiry') ? s.name.replace('탐구', title) : s.name}</b>
             <small>
               {hhmm(s.parts[0].from)} ~ {hhmm(s.parts[s.parts.length - 1].to)} · {s.parts[s.parts.length - 1].to - s.parts[0].from}분
@@ -481,6 +606,14 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
     let url: string | null = null;
     let a: HTMLAudioElement | null = null;
     let gone = false;
+    // 영어: 준비 화면에서 이미 틀어 둔 소리를 그대로 쓴다
+    const h = handoff?.startedAt === state.startedAt ? handoff.exam : null;
+    if (h) {
+      h.volume = vol;
+      audio.current = h;
+      if (h.paused) void h.play().catch(() => {});
+      return () => h.pause();
+    }
     void examSoundUrl().then((u) => {
       // 받는 사이 화면을 나갔으면 틀지 않는다 (안 그러면 소리가 계속 남음)
       if (!u || gone) {
@@ -489,20 +622,9 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
       }
       url = u;
       a = new Audio(u);
-      // 처음 · 마지막 10분(종소리 등)은 빼고 가운데만 되풀이. 시작은 가운데 아무 곳에서
       const el = a;
-      el.onloadedmetadata = () => {
-        const [from, to] = middleRange(el.duration);
-        if (to > from) el.currentTime = from + Math.random() * (to - from) * 0.8;
-      };
-      el.ontimeupdate = () => {
-        const [from, to] = middleRange(el.duration);
-        if (to > from && (el.currentTime >= to || el.currentTime < from)) el.currentTime = from;
-      };
-      el.onended = () => {
-        el.currentTime = middleRange(el.duration)[0];
-        void el.play().catch(() => {});
-      };
+      el.onloadedmetadata = () => seekMiddle(el);
+      loopMiddle(el);
       a.volume = vol;
       audio.current = a;
       void a.play().catch(() => {});
@@ -519,6 +641,32 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
   const [listenState, setListenState] = useState<'none' | 'playing' | 'blocked' | 'ended' | 'paused'>('none');
   useEffect(() => {
     if (state.key !== 'english') return;
+    const onEnd = () => {
+      setListenState('ended');
+      void setListening(null);
+    };
+    // 준비 화면에서 시계와 함께 튼 듣기: 다시 연 화면이면 지난 시간만큼 넘긴다
+    const h = handoff?.startedAt === state.startedAt ? handoff.listen : null;
+    if (h) {
+      listen.current = h;
+      h.onended = onEnd;
+      const off = (Date.now() - state.startedAt) / 1000;
+      if (h.ended || off >= h.duration) setListenState('ended');
+      else {
+        if (Math.abs(h.currentTime - off) > 1.5) h.currentTime = off;
+        if (h.paused)
+          void h.play().then(
+            () => setListenState('playing'),
+            () => setListenState('blocked'),
+          );
+        else setListenState('playing');
+      }
+      return () => {
+        h.pause();
+        listen.current = null;
+        setListenState('none');
+      };
+    }
     let url: string | null = null;
     let a: HTMLAudioElement | null = null;
     let gone = false;
@@ -532,10 +680,7 @@ function MockScreen({ state, onUpdate, onRestart, onFinish, onQuit }: { state: M
         a = new Audio(src);
         listen.current = a;
         // 한 번 들으면 끝: 다 들으면 지운다
-        a.onended = () => {
-          setListenState('ended');
-          void setListening(null);
-        };
+        a.onended = onEnd;
         a.onerror = () => setListenState('blocked');
         // 시험을 시작한 지 시간이 지났으면(다시 연 화면) 그만큼 넘겨서
         const off = (Date.now() - state.startedAt) / 1000;
