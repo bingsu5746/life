@@ -124,11 +124,11 @@ function Waiting({ tries }: { tries: number }) {
           <p className="st-muted sm">안 나오면:</p>
           <ol className="st-muted sm ll-help">
             <li>
-              게임 중에{' '}
+              경기 안에 들어간 뒤(로비 · 챔피언 선택 때는 안 열려요){' '}
               <a href={SOURCES[0]} target="_blank" rel="noreferrer">
                 이 주소
               </a>
-              를 열어 「계속 진행」 누르기
+              를 열어 「계속 진행」 누르기. 「연결을 거부했습니다」가 나오면 아직 경기 중이 아닌 거예요
             </li>
             <li>
               <code>node scripts/lol-live-relay.mjs</code> 켜 두기
