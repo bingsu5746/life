@@ -4,8 +4,8 @@
   "lang": "ko",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f7f5",
-  "theme_color": "#f7f7f5",
+  "background_color": "#eef2f8",
+  "theme_color": "#2b4163",
   "icons": [
     {
       "src": "/icon.svg",
