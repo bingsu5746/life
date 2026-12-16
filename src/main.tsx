@@ -5,6 +5,7 @@ import App from './App';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
 import { applyTheme } from './lib/theme';
+import { isStaleChunkError, reloadForNewVersion } from './lib/staleChunk';
 
 applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
@@ -14,6 +15,14 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// 새 판 배포 뒤 옛 코드 조각을 미리 받다가 실패하면(Vite) 새 판으로 다시 연다
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadForNewVersion()) e.preventDefault();
+});
+window.addEventListener('unhandledrejection', (e) => {
+  if (isStaleChunkError(e.reason)) reloadForNewVersion();
+});
 
 // 오프라인에서도 열리게 (빌드한 사이트에서만)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

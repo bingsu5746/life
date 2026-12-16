@@ -39,6 +39,8 @@ self.addEventListener('fetch', (e) => {
       const hit = await caches.match(req);
       if (hit) return hit;
       const res = await fetch(req);
+      // 없는 코드 조각이면 서버가 첫 쪽(HTML)을 준다: 받아 두지 않고 「없음」으로 (옛 판 화면은 새 판으로 다시 열린다)
+      if (url.pathname.startsWith('/assets/') && (res.headers.get('content-type') ?? '').includes('text/html')) return new Response('', { status: 404 });
       // 미리 받지 않은 사이트 파일(글꼴 조각 등)도 한 번 받으면 넣어 둔다 → 다음엔 바로 · 인터넷 없어도
       if (res.ok && url.pathname.startsWith('/assets/') && !/^\/assets\/(pdf|tesseract)/.test(url.pathname)) {
         const copy = res.clone();

@@ -1,8 +1,9 @@
 // 화면에서 오류가 나도 하얀 화면 대신 무슨 오류인지 보여 주고 다시 해 볼 수 있게 (주소가 바뀌면 다시 그려 본다)
 import { Component, type ReactNode } from 'react';
+import { isStaleChunkError, reloadForNewVersion } from './lib/staleChunk';
 
-export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null; key: string }> {
-  state = { error: null as Error | null, key: this.props.resetKey };
+export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null; key: string; reloading?: boolean }> {
+  state = { error: null as Error | null, key: this.props.resetKey, reloading: false };
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
@@ -11,10 +12,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
   }
   componentDidCatch(error: Error) {
     console.error('화면 오류', error);
+    // 새 판이 배포돼서 옛 코드 조각이 없어진 것: 새 판으로 다시 연다
+    if (isStaleChunkError(error) && reloadForNewVersion()) this.setState({ reloading: true });
   }
   render() {
     const e = this.state.error;
     if (!e) return this.props.children;
+    if (this.state.reloading) return <p className="st-muted" style={{ padding: 24 }}>새 버전으로 여는 중…</p>;
     const text = `${e.name}: ${e.message}\n${(e.stack ?? '').split('\n').slice(0, 4).join('\n')}`;
     return (
       <div className="st-page narrow err-box">
