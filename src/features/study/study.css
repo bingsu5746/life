@@ -12316,3 +12316,55 @@ button.mt-pill {
 .st-more-mode .sm-toggle small {
   white-space: nowrap;
 }
+.cp-start {
+  display: grid;
+  gap: 6px;
+}
+.cp-subs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cp-running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cp-running i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: st-blink 1.4s ease-in-out infinite;
+}
+.cp-running b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.1rem;
+}
+.cp-running small {
+  opacity: 0.75;
+}
+@keyframes st-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-running i {
+    animation: none;
+  }
+}
+.cp-month {
+  margin-left: 0;
+}

@@ -26,7 +26,8 @@ import { classesOn } from './timetable';
 import { PreviewRow, previewsForToday } from './Preview';
 import { Bar, Check, Empty, go, Icon, SubjectDot, toast, useToday, tap } from './ui';
 
-export function Today() {
+/** lean: 공부 모드 첫 화면 아래쪽 (플래너 카드 · 습관 · 컨디션 · 빈 화면 안내는 빼고 오늘 할 것만) */
+export function Today({ lean }: { lean?: boolean } = {}) {
   const d = useStudy();
   const words = useWords();
   const today = useToday();
@@ -78,9 +79,10 @@ export function Today() {
   return (
     <div className="st-today">
       <EveBanner today={today} />
-      <PlannerCard checks={false} />
+      {!lean && <PlannerCard checks={false} />}
       {(!studyMode || upcomingExams(d, today).length > 0) && <DdayHero today={today} />}
       <RecallCard today={today} />
+      {!lean && (
       <header className="st-today-head">
         <div>
           <h2>{longDate(today)}</h2>
@@ -92,8 +94,9 @@ export function Today() {
         </div>
         {total > 0 && <Bar value={done} max={total} label="오늘 할 것" />}
       </header>
+      )}
 
-      {empty && (
+      {empty && !lean && (
         <Empty icon="📚" title="오늘 할 것이 아직 없어요">
           <p>문제집을 넣으면 시험(또는 정한 날)까지 하루 분량을 나눠 드려요. 숙제·단어·할 일은 ＋ 로 넣을 수 있어요.</p>
           <button className="btn btn-primary" onClick={() => go('/books/new')}>
@@ -106,13 +109,13 @@ export function Today() {
 
       {!studyMode && d.settings.school && <SchoolToday today={today} />}
 
-      {(weekday0 === 0 || weekday0 === 1) && (
+      {!lean && (weekday0 === 0 || weekday0 === 1) && (
         <button className="st-dday-empty" onClick={() => go(`/time/week-${weekday0 === 0 ? weekStart(today) : addDays(weekStart(today), -7)}`)}>
           {weekday0 === 0 ? '이번 주' : '지난주'} 돌아보기 <Icon name="chevron" />
         </button>
       )}
 
-      {!d.settings.hiddenTabs?.includes('condition') && <ConditionCard today={today} />}
+      {!lean && !d.settings.hiddenTabs?.includes('condition') && <ConditionCard today={today} />}
 
       {!studyMode && tasks.length > 0 && (
         <section className="st-card">
@@ -196,13 +199,13 @@ export function Today() {
         </section>
       )}
 
-      {(todos.length > 0 || habits.length > 0) && (
+      {(todos.length > 0 || (!lean && habits.length > 0)) && (
         <section className="st-card">
-          <h3 className="st-h">할 일 · 습관</h3>
+          <h3 className="st-h">{lean ? '할 일' : '할 일 · 습관'}</h3>
           {todos.map((t) => (
             <TodoRow key={t.id} t={t} today={today} />
           ))}
-          {habits.map((h) => (
+          {!lean && habits.map((h) => (
             <HabitRow key={h.id} h={h} today={today} />
           ))}
         </section>
@@ -210,7 +213,7 @@ export function Today() {
 
       <ExamToday today={today} />
 
-      {bookPlans.length > 0 && <Week plans={bookPlans} today={today} />}
+      {!lean && bookPlans.length > 0 && <Week plans={bookPlans} today={today} />}
     </div>
   );
 }

@@ -34,6 +34,7 @@ const PHONE_TABS: string[] = ['today', 'planner', 'exams', 'books', 'words', 'ti
 // 오늘 화면 말고는 열 때 받는다 (처음 여는 속도)
 const Today = lazy(() => import('./Today').then((m) => ({ default: m.Today })));
 const PlannerPage = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.PlannerPage })));
+const StudyHome = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.StudyHome })));
 const MathRoom = lazy(() => import('./MathRoom').then((m) => ({ default: m.MathRoom })));
 const Books = lazy(() => import('./Books').then((m) => ({ default: m.Books })));
 const Life = lazy(() => import('./Life').then((m) => ({ default: m.Life })));
@@ -238,7 +239,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (p0 === 'eve') content = <EvePage />;
   else if (isWeek) content = <LifeWeekPage day={path[1]} monthly={p0 === 'month'} />;
   else if (isSearch) content = <Search q0={path[1] ? decodeURIComponent(path[1]) : ''} />;
-  else if (area === 'home') content = studyMode ? <Today /> : <Home loggedIn={loggedIn} onLogin={onLogin} />;
+  else if (area === 'home') content = studyMode ? <StudyHome /> : <Home loggedIn={loggedIn} onLogin={onLogin} />;
   else if (p0 === 'fitness') content = <FitnessMoved sub={path[1]} sub2={path[2]} />;
   else if (p0 === 'basketball') content = <BasketballArea sub={path[1]} sub2={path[2]} />;
   else if (area === 'money' && path[1] === 'wish') content = <WishPage />;

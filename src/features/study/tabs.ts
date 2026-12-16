@@ -32,6 +32,7 @@ export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
   { label: '번역', icon: 'translate', to: '/translate' },
   { label: '수학 방', icon: 'math', to: '/math' },
   { label: '과외', icon: 'tutor', to: '/tutor' },
+  { label: '전체 오늘 화면', icon: 'today', to: '/study' },
   { label: '설정', icon: 'settings', to: '/settings' },
 ];
 /** 공부 모드에서 시험 메뉴에서 뺄 칸 (정시: 수행평가 · 내신 목표) */

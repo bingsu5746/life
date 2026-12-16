@@ -35,8 +35,8 @@ export type Group = 'math' | 'kor' | 'inq' | 'etc';
 export const GROUPS: { key: Group; label: string; share: number }[] = [
   { key: 'math', label: '수학', share: 0.55 },
   { key: 'kor', label: '국어', share: 0.25 },
-  { key: 'inq', label: '통합사회 · 통합과학', share: 0.15 },
-  { key: 'etc', label: '영단어 · 한국사 · 기타', share: 0.05 },
+  { key: 'inq', label: '탐구 (통사 · 통과)', share: 0.15 },
+  { key: 'etc', label: '영단어 · 한국사', share: 0.05 },
 ];
 
 /** 과목 이름으로 묶음을 정한다 (과목 없이 넣은 시간은 기타) */

@@ -1,12 +1,28 @@
 // 수능 플래너: 메인 · 오늘 맨 위 카드 + 플래너 화면 (로드맵 · 하루 시간표 · 최근 기록 · 설정)
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { dday, shortDate } from './dates';
 import { CSAT_DATE, csatDate, DAY_TABLE, GROUPS, groupMinutes, newPlan, PASS, planView, ROADMAP, roadmapIndex, share, STARTER_HABITS, type CsatPlan } from './csatPlan';
 import { habitOn, toggleHabit } from './habits';
 import { alive, newId } from './model';
 import { getStudy, put, putMany, setSettings, useStudy } from './store';
 import { minutesText } from './timer';
-import { Bar, Check, Field, go, Sheet, toast, useToday } from './ui';
+import { Bar, Check, Field, go, Sheet, subjectsOf, toast, useNow, useToday } from './ui';
+import { clock, elapsed, start as startTimer } from './timer';
+import { askNotify, saveTimer, useTimer } from './timerStore';
+
+const Today = lazy(() => import('./Today').then((m) => ({ default: m.Today })));
+
+/** 공부 모드 첫 화면: 플래너(목표 · 바로 시작 · 오늘 체크) + 오늘 할 것만 */
+export function StudyHome() {
+  return (
+    <div className="st-today cp-home">
+      <PlannerCard />
+      <Suspense fallback={null}>
+        <Today lean />
+      </Suspense>
+    </div>
+  );
+}
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min}m`);
 
@@ -78,14 +94,10 @@ export function PlannerCard({ page, checks = true }: { page?: boolean; checks?: 
           );
         })}
       </div>
-      <div className="cp-actions">
-        <button className="btn btn-primary btn-sm" onClick={() => go('/time')}>
-          타이머 · 기록
-        </button>
-        <span className="st-muted cp-month">
-          {r.title} · {r.label}
-        </span>
-      </div>
+      <StartRow />
+      <small className="st-muted cp-month">
+        이번 달: {r.title} · {r.label}
+      </small>
       {checks && habits.length > 0 && (
         <div className="cp-checks">
           <small className="st-muted">
@@ -223,5 +235,58 @@ function RuleSheet({ plan, onClose }: { plan: CsatPlan; onClose: () => void }) {
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** 과목을 누르면 바로 스톱워치 시작 (공부 중이면 지금 시간 · 이어 보기) */
+function StartRow() {
+  const d = useStudy();
+  const timer = useTimer();
+  const subs = subjectsOf(d).slice(0, 6);
+  if (timer) return <Running />;
+  return (
+    <div className="cp-start">
+      {subs.length ? (
+        <>
+          <small className="st-muted">눌러서 바로 시작</small>
+          <div className="cp-subs">
+            {subs.map((s) => (
+              <button
+                key={s.id}
+                className="btn btn-sm"
+                onClick={() => {
+                  askNotify();
+                  saveTimer(startTimer('watch', s.name, Date.now(), s.id));
+                  go('/time');
+                }}
+              >
+                {s.name}
+              </button>
+            ))}
+            <button className="st-link" onClick={() => go('/time')}>
+              시간 직접 넣기
+            </button>
+          </div>
+        </>
+      ) : (
+        <button className="btn btn-primary btn-sm" onClick={() => go('/time')}>
+          타이머 · 기록
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Running() {
+  const timer = useTimer();
+  const now = useNow(1000);
+  if (!timer) return null;
+  return (
+    <button className="cp-running" onClick={() => go('/time')}>
+      <i aria-hidden />
+      <span>{timer.label || '공부'} 중</span>
+      <b>{clock(elapsed(timer, now))}</b>
+      <small>열기 ›</small>
+    </button>
   );
 }
