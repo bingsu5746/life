@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 // 글꼴: Pretendard (OFL), 이 사이트에서 직접 내보낸다. 쓰는 글자 묶음만 그때그때 받는다
@@ -10,9 +10,20 @@ import { isStaleChunkError, reloadForNewVersion } from './lib/staleChunk';
 applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
 
+// 부모님 입력 링크(#/p/<링크>)는 넣기 화면만 연다 (이 기기의 자료 · 로그인 · 동기화는 건드리지 않는다)
+const parent = location.hash.match(/^#\/p\/([^/?#]*)/);
+const ParentPage = lazy(() => Promise.all([import('./features/parent/ParentPage'), import('./features/parent/parent.css')]).then(([m]) => ({ default: m.ParentPage })));
+if (parent) addEventListener('hashchange', () => location.reload());
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {parent ? (
+      <Suspense fallback={null}>
+        <ParentPage token={parent[1]} />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 );
 

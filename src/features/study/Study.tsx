@@ -9,7 +9,7 @@ import './study.css';
 import { AddButton } from './Add';
 import { pendingLocks, reviewCountToday } from './select';
 import { getStudy, putMany, setSettings, useSaveFailed, useStudy, useWords } from './store';
-import { alive } from './model';
+import { alive, newId } from './model';
 import { useTimerAlarm, useTimerView } from './timerStore';
 import { clock } from './timer';
 import { localTimes, uploadDigest } from './notify';
@@ -26,7 +26,7 @@ import { afterExamReminder } from './vacation';
 import { examEnd, upcomingExams } from './exams';
 import { notifyRemind } from '../auth/api';
 // 시험 화면은 오늘 화면(D-day)과 같이 쓰여 함께 받는다
-import { go, Icon, Sheet, Toaster, useToday } from './ui';
+import { go, Icon, Sheet, toast, Toaster, useToday } from './ui';
 
 /** 폰 아래 메뉴에 늘 보이는 공부 메뉴 (나머지는 「더 보기」) */
 const PHONE_TABS: string[] = ['today', 'planner', 'exams', 'books', 'words', 'time'];
@@ -34,6 +34,7 @@ const PHONE_TABS: string[] = ['today', 'planner', 'exams', 'books', 'words', 'ti
 // 오늘 화면 말고는 열 때 받는다 (처음 여는 속도)
 const Today = lazy(() => import('./Today').then((m) => ({ default: m.Today })));
 const PlannerPage = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.PlannerPage })));
+const ParentLinkPage = lazy(() => import('./ParentLink').then((m) => ({ default: m.ParentLinkPage })));
 const StudyHome = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.StudyHome })));
 const MathRoom = lazy(() => import('./MathRoom').then((m) => ({ default: m.MathRoom })));
 const Books = lazy(() => import('./Books').then((m) => ({ default: m.Books })));
@@ -93,6 +94,8 @@ const PRELOAD = [
 import { STUDY_MODE_AREAS, useStudyMode } from '../../lib/studyMode';
 import { STUDY_NAV, STUDY_MORE, STUDY_MODE_HIDE_EXAM } from './tabs';
 import { HABITS_V, migrateHabits } from './csatPlan';
+import { applyParentItems, unmatchedProgress } from './parentInbox';
+import { isLoggedIn, parentAck, parentInbox } from '../auth/api';
 import { StudyModeToggle } from '../life/StudyModeToggle';
 import { activeItem, AREA_ITEMS, CAL_ITEMS, AREAS, BASKETBALL_ITEMS, basketballItem, EXAM_ITEMS, examItem, GAME_ITEMS, gameItem, champItems, champItem, HOBBY_PARTS, MOVIE_ITEMS, movieItem, NBA_ITEMS, nbaItem, REVIEW_ITEMS, reviewItem, SETTING_CATS, TABS, TRAVEL_ITEMS, travelItem, type AreaKey } from './tabs';
 export { TABS };
@@ -115,7 +118,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   const isInsights = p0 === 'insights';
   const isNba = p0 === 'basketball' && path[1] === 'nba';
   const isChamp = p0 === 'games' && path[1] === 'champ';
-  const isPage = p0 === 'calendar' || p0 === 'plan' || p0 === 'eve';
+  const isPage = p0 === 'calendar' || p0 === 'plan' || p0 === 'eve' || p0 === 'family';
   const area: AreaKey = !p0 || isSearch || isWeek || isCheckin || isInsights || isPage ? 'home' : (HOBBY_PARTS as readonly string[]).includes(p0) || p0 === 'fitness' ? 'hobby' : ((AREAS.some((a) => a.key === p0) && p0 !== 'study' ? p0 : 'study') as AreaKey);
   const spath = p0 === 'study' ? path.slice(1) : path;
   const tab = area !== 'study' ? '' : TABS.some((t) => t.key === spath[0]) || HIDDEN.includes(spath[0]) ? spath[0] : 'today';
@@ -143,6 +146,39 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
     if (changed.length) putMany(changed.map((h) => ({ c: 'habits' as const, item: h as never })));
     setSettings({ csatPlan: { ...plan, habitsV: HABITS_V } });
   }, [d, syncReady]);
+  // 엄마 입력 링크로 들어온 숙제 · 진도: 앱을 열 때와 화면으로 돌아올 때(1분에 한 번까지) 가져와서 넣는다
+  useEffect(() => {
+    if (!loggedIn || !syncReady || !isLoggedIn()) return;
+    let last = 0;
+    let gone = false;
+    const pull = async () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return;
+      last = Date.now();
+      try {
+        const items = await parentInbox();
+        if (gone || !items.length) return;
+        const cur = getStudy();
+        const puts = applyParentItems(cur, items, today, newId);
+        if (puts.length) putMany(puts as never);
+        await parentAck(items.map((x) => x.id));
+        const hw = items.filter((x) => x.kind === 'hw').length;
+        const pr = items.length - hw;
+        const miss = unmatchedProgress(alive(cur.subjects), items).length;
+        toast(`엄마가 ${[hw ? `숙제 ${hw}개` : '', pr ? `진도 ${pr}개` : ''].filter(Boolean).join(' · ')}를 넣었어요${miss ? ` (과목이 없어 못 넣은 진도 ${miss}개)` : ''}`);
+      } catch (e) {
+        // 다음에 (화면으로 돌아올 때 다시)
+        last = 0;
+        console.warn('엄마 입력함', e);
+      }
+    };
+    void pull();
+    const on = () => void pull();
+    document.addEventListener('visibilitychange', on);
+    return () => {
+      gone = true;
+      document.removeEventListener('visibilitychange', on);
+    };
+  }, [loggedIn, syncReady, today]);
   // 반복 할 일: 오늘 것을 만든다
   useEffect(() => {
     if (!syncReady) return;
@@ -247,6 +283,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (p0 === 'calendar') content = <CalendarPage sub={path[1]} />;
   else if (p0 === 'plan') content = <WeekPlanPage />;
   else if (p0 === 'eve') content = <EvePage />;
+  else if (p0 === 'family') content = <ParentLinkPage />;
   else if (isWeek) content = <LifeWeekPage day={path[1]} monthly={p0 === 'month'} />;
   else if (isSearch) content = <Search q0={path[1] ? decodeURIComponent(path[1]) : ''} />;
   else if (area === 'home') content = studyMode ? <StudyHome /> : <Home loggedIn={loggedIn} onLogin={onLogin} />;
@@ -300,8 +337,8 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
           })}
         </nav>
       )}
-      {!running && studyMode && ((area === 'home' && !p0) || (area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams')) && <StudyModeNav active={!p0 ? 'today' : tab} onMore={() => setMore(true)} />}
-      {!running && !(studyMode && !p0) && area === 'home' && !isWeek && !isInsights && p0 !== 'calendar' && (
+      {!running && studyMode && ((area === 'home' && !isWeek && !isInsights && p0 !== 'calendar') || (area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams')) && <StudyModeNav active={!p0 ? 'today' : area === 'study' ? tab : ''} onMore={() => setMore(true)} />}
+      {!running && !studyMode && area === 'home' && !isWeek && !isInsights && p0 !== 'calendar' && (
         <nav className="st-nav" aria-label="영역">
           {AREAS.filter((a) => (a.key === 'home' || !d.settings.hiddenAreas?.includes(a.key)) && (!studyMode || STUDY_MODE_AREAS.includes(a.key))).map((a) => (
             <button key={a.key} className={`st-tab ${area === a.key ? 'on' : ''}`} aria-current={area === a.key ? 'page' : undefined} onClick={() => go(a.key === 'home' ? '/' : `/${a.key}`)}>

@@ -821,3 +821,14 @@ export interface LolMatch {
 }
 export const lolMatch = (id: string) => remember(`lolm:${id}`, 60 * MIN, () => call<LolMatch>(`lol/match?id=${encodeURIComponent(id)}`, 'GET', undefined, 20_000));
 
+
+// ===== 부모님 입력 링크 (worker/parent.ts) =====
+export type ParentInboxItem = { id: string; at: number } & ({ kind: 'hw'; subject: string; text: string; due: string } | { kind: 'progress'; subject: string; text: string });
+export const parentLinkOn = () => call<{ on: boolean }>('parent/link').then((r) => r.on);
+/** 새 링크 (예전 링크는 꺼진다). 토큰은 이때 한 번만 받는다 */
+export const parentLinkNew = () => call<{ token: string }>('parent/link', 'POST', {}).then((r) => r.token);
+export const parentLinkOff = () => call<{ ok: true }>('parent/link', 'DELETE', {});
+export const parentInbox = () => call<{ items: ParentInboxItem[] }>('parent/inbox', 'GET', undefined, 15_000).then((r) => r.items);
+export const parentAck = (ids: string[]) => call<{ ok: true }>('parent/inbox', 'POST', { ids });
+/** 부모님 화면에서 보내기 (로그인 없음) */
+export const parentSend = (token: string, item: { kind: 'hw' | 'progress'; subject: string; text: string; due?: string }) => call<{ ok: true }>('parent/send', 'POST', { token, ...item }, 15_000);

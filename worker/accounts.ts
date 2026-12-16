@@ -12,6 +12,7 @@
 // - 가입 남용 막기: 접속 주소마다 하루 가입 수 제한 + 서버 전체 시간당 가입 수 제한.
 //   (학교처럼 여럿이 한 주소를 같이 쓰는 곳을 생각해 넉넉하게 잡는다)
 import { DurableObject } from 'cloudflare:workers';
+import { INBOX_MAX, isParentToken, kstToday, parseParentItem } from './parent';
 import { COOKIE_NAME, cutText, Limiter, passwordProblem, readCookie } from './security';
 import { fetchBoxOffice, fetchCatalogPage, fetchUpcoming } from './kobis';
 import { fetchEvents, fetchMeals, fetchTimetable, findSchool } from './neis';
@@ -146,6 +147,9 @@ export class Accounts extends DurableObject<Env> {
   private signupByIp = new Limiter(30, DAY);
   private signupAll = new Limiter(300, 60 * 60_000);
   private writeByUser = new Limiter(600, 60 * 60_000);
+  /** 부모님 입력 링크: 한 곳(IP)에서 한 시간 60번, 한 아이에게 하루 100번까지 */
+  private parentByIp = new Limiter(60, 60 * 60_000);
+  private parentByUser = new Limiter(100, DAY);
   // 번역: 무료 한도(하루 10,000 뉴런)를 한 사람이 다 쓰지 않게
   private translateByUser = new Limiter(30, 10 * 60_000);
   private recommendByUser = new Limiter(20, 60 * 60_000);
@@ -207,6 +211,9 @@ export class Accounts extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS facts (en TEXT NOT NULL UNIQUE, ko TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS films (code TEXT PRIMARY KEY, title TEXT NOT NULL, norm TEXT NOT NULL, title_en TEXT, open TEXT NOT NULL, genre TEXT, nation TEXT, director TEXT, type TEXT);
       CREATE INDEX IF NOT EXISTS films_norm ON films (norm);
+      CREATE TABLE IF NOT EXISTS parent_links (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, created INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS parent_inbox (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS parent_inbox_user ON parent_inbox (user_id, at);
     `);
     lolMetaTables(this.sql);
     try {
@@ -265,6 +272,8 @@ export class Accounts extends DurableObject<Env> {
     if (path === 'movies/kobis' && req.method === 'GET') return this.kobis(ip, req.headers.get('x-life-kobis-key') ?? undefined);
     if (path === 'auth/signup' && req.method === 'POST') return this.signup(body, ip);
     if (path === 'auth/login' && req.method === 'POST') return this.login(body, ip);
+    // 부모님 입력 링크로 넣기 (로그인 없음, 넣기만 하고 아무것도 돌려주지 않는다)
+    if (path === 'parent/send' && req.method === 'POST') return this.parentSend(body, ip);
 
     const session = await this.sessionFrom(req);
     if (path === 'auth/logout' && req.method === 'POST') {
@@ -297,6 +306,16 @@ export class Accounts extends DurableObject<Env> {
       return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
     }
     if (path === 'me' && req.method === 'GET') return json({ user: this.publicUser(user) });
+    if (path === 'parent/link') return this.parentLink(req.method, user);
+    if (path === 'parent/inbox' && req.method === 'GET') {
+      const rows = this.sql.exec<{ id: string; data: string; at: number }>('SELECT id, data, at FROM parent_inbox WHERE user_id = ? ORDER BY at LIMIT ?', user.id, INBOX_MAX).toArray();
+      return json({ items: rows.map((r) => ({ id: r.id, at: r.at, ...(JSON.parse(r.data) as object) })) });
+    }
+    if (path === 'parent/inbox' && req.method === 'POST') {
+      const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)).slice(0, INBOX_MAX) : [];
+      for (const id of ids) this.sql.exec('DELETE FROM parent_inbox WHERE id = ? AND user_id = ?', id, user.id);
+      return json({ ok: true });
+    }
     if (path === 'translate' && req.method === 'POST') return this.translate(user, body);
     if (path === 'solve' && req.method === 'POST') return typeof body.jobId === 'string' ? this.solveStart(user, body, new URL(req.url).origin) : this.solve(user, body, new URL(req.url).origin);
     if (path.startsWith('solve/job/') && req.method === 'GET') return this.solveJob(user, path.slice('solve/job/'.length));
@@ -1093,6 +1112,38 @@ export class Accounts extends DurableObject<Env> {
 
   private publicUser(u: UserRow) {
     return { id: u.id, username: u.username, nickname: u.nickname };
+  }
+
+  /** 부모님 링크: GET 켜져 있는지 · POST 새로 만들기(예전 링크는 꺼짐) · DELETE 끄기. 링크는 만들 때 한 번만 돌려준다 */
+  private async parentLink(method: string, user: UserRow): Promise<Response> {
+    if (method === 'GET') return json({ on: this.sql.exec('SELECT 1 FROM parent_links WHERE user_id = ?', user.id).toArray().length > 0 });
+    if (method === 'DELETE') {
+      this.sql.exec('DELETE FROM parent_links WHERE user_id = ?', user.id);
+      return json({ ok: true });
+    }
+    if (method === 'POST') {
+      const token = randomHex(16);
+      this.sql.exec('DELETE FROM parent_links WHERE user_id = ?', user.id);
+      this.sql.exec('INSERT INTO parent_links (token_hash, user_id, created) VALUES (?, ?, ?)', await sha256(token), user.id, Date.now());
+      return json({ token });
+    }
+    return fail('잘못된 요청이에요.', 405);
+  }
+
+  /** 부모님이 링크로 숙제 · 진도를 넣는다. 성공해도 「받았어요」만 (아이 자료는 아무것도 알려 주지 않는다) */
+  private async parentSend(b: Record<string, unknown>, ip: string): Promise<Response> {
+    const wait = this.parentByIp.hit(ip);
+    if (wait) return fail(`너무 자주 보냈어요. ${wait}초 뒤에 다시 해 주세요.`, 429);
+    if (!isParentToken(b.token)) return fail('링크가 꺼졌거나 잘못됐어요. 새 링크를 받아 주세요.', 403);
+    const row = this.sql.exec<{ user_id: string }>('SELECT user_id FROM parent_links WHERE token_hash = ?', await sha256(b.token)).toArray()[0];
+    if (!row) return fail('링크가 꺼졌거나 잘못됐어요. 새 링크를 받아 주세요.', 403);
+    const item = parseParentItem(b, kstToday());
+    if (typeof item === 'string') return fail(item);
+    if (this.parentByUser.hit(row.user_id)) return fail('오늘은 더 넣을 수 없어요. 내일 다시 해 주세요.', 429);
+    const n = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM parent_inbox WHERE user_id = ?', row.user_id).toArray()[0].n;
+    if (n >= INBOX_MAX) return fail('아직 앱에서 받아 가지 않은 것이 너무 많아요. 나중에 다시 해 주세요.', 429);
+    this.sql.exec('INSERT INTO parent_inbox (id, user_id, data, at) VALUES (?, ?, ?, ?)', randomHex(8), row.user_id, JSON.stringify(item), Date.now());
+    return json({ ok: true });
   }
 
   private async newSession(userId: string): Promise<Record<string, string>> {
@@ -2841,6 +2892,8 @@ export class Accounts extends DurableObject<Env> {
     const bad = await this.verify(user, user.username, String(b.password ?? '').slice(0, 256), ip);
     if (bad) return bad.status === 401 ? fail('비밀번호가 맞지 않아요.', 403) : bad;
     this.sql.exec('DELETE FROM blobs WHERE user_id = ?', user.id);
+    this.sql.exec('DELETE FROM parent_links WHERE user_id = ?', user.id);
+    this.sql.exec('DELETE FROM parent_inbox WHERE user_id = ?', user.id);
     this.sql.exec('DELETE FROM push_subs WHERE user_id = ?', user.id);
     this.sql.exec('DELETE FROM notify WHERE user_id = ?', user.id);
     this.sql.exec('DELETE FROM sessions WHERE user_id = ?', user.id);

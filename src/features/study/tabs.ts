@@ -31,6 +31,7 @@ export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
   { label: '번역', icon: 'translate', to: '/translate' },
   { label: '수학 방', icon: 'math', to: '/math' },
   { label: '과외', icon: 'tutor', to: '/tutor' },
+  { label: '엄마 입력 링크', icon: 'tutor', to: '/family' },
   { label: '전체 오늘 화면', icon: 'today', to: '/study' },
   { label: '설정', icon: 'settings', to: '/settings' },
 ];

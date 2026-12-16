@@ -12368,3 +12368,16 @@ button.mt-pill {
 .cp-month {
   margin-left: 0;
 }
+/* 엄마 입력 링크 (ParentLink.tsx) */
+.pl-link {
+  display: grid;
+  gap: 10px;
+}
+.pl-link code {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--line);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
