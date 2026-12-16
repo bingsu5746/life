@@ -90,6 +90,8 @@ const PRELOAD = [
 ];
 
 import { STUDY_MODE_AREAS, useStudyMode } from '../../lib/studyMode';
+import { STUDY_NAV, STUDY_MORE, STUDY_MODE_HIDE_EXAM } from './tabs';
+import { StudyModeToggle } from '../life/StudyModeToggle';
 import { activeItem, AREA_ITEMS, CAL_ITEMS, AREAS, BASKETBALL_ITEMS, basketballItem, EXAM_ITEMS, examItem, GAME_ITEMS, gameItem, champItems, champItem, HOBBY_PARTS, MOVIE_ITEMS, movieItem, NBA_ITEMS, nbaItem, REVIEW_ITEMS, reviewItem, SETTING_CATS, TABS, TRAVEL_ITEMS, travelItem, type AreaKey } from './tabs';
 export { TABS };
 /** 메뉴에는 없지만 열 수 있는 화면 (설정은 맨 위 막대의 톱니) */
@@ -236,7 +238,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (p0 === 'eve') content = <EvePage />;
   else if (isWeek) content = <LifeWeekPage day={path[1]} monthly={p0 === 'month'} />;
   else if (isSearch) content = <Search q0={path[1] ? decodeURIComponent(path[1]) : ''} />;
-  else if (area === 'home') content = <Home loggedIn={loggedIn} onLogin={onLogin} />;
+  else if (area === 'home') content = studyMode ? <Today /> : <Home loggedIn={loggedIn} onLogin={onLogin} />;
   else if (p0 === 'fitness') content = <FitnessMoved sub={path[1]} sub2={path[2]} />;
   else if (p0 === 'basketball') content = <BasketballArea sub={path[1]} sub2={path[2]} />;
   else if (area === 'money' && path[1] === 'wish') content = <WishPage />;
@@ -287,7 +289,8 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
           })}
         </nav>
       )}
-      {!running && area === 'home' && !isWeek && !isInsights && p0 !== 'calendar' && (
+      {!running && studyMode && ((area === 'home' && !p0) || (area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams')) && <StudyModeNav active={!p0 ? 'today' : tab} onMore={() => setMore(true)} />}
+      {!running && !(studyMode && !p0) && area === 'home' && !isWeek && !isInsights && p0 !== 'calendar' && (
         <nav className="st-nav" aria-label="영역">
           {AREAS.filter((a) => (a.key === 'home' || !d.settings.hiddenAreas?.includes(a.key)) && (!studyMode || STUDY_MODE_AREAS.includes(a.key))).map((a) => (
             <button key={a.key} className={`st-tab ${area === a.key ? 'on' : ''}`} aria-current={area === a.key ? 'page' : undefined} onClick={() => go(a.key === 'home' ? '/' : `/${a.key}`)}>
@@ -361,7 +364,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
       )}
       {!running && tab === 'review' && <VaultNav sub={id} />}
       {!running && tab === 'exams' && <ExamNav id={id} />}
-      {!running && area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams' && (
+      {!running && !studyMode && area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams' && (
         <nav className="st-nav" aria-label="공부 메뉴">
           <button className="st-tab st-tab-home" onClick={() => go('/')}>
             <Icon name="area-home" />
@@ -385,7 +388,29 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
         </nav>
       )}
       {more && (
-        <Sheet title="공부 메뉴" onClose={() => setMore(false)}>
+        <Sheet title={studyMode ? '더 보기' : '공부 메뉴'} onClose={() => setMore(false)}>
+          {studyMode ? (
+            <>
+              <div className="st-more-grid">
+                {STUDY_MORE.map((x) => (
+                  <button
+                    key={x.to}
+                    onClick={() => {
+                      setMore(false);
+                      go(x.to);
+                    }}
+                  >
+                    <Icon name={x.icon} />
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+              <div className="st-more-mode">
+                <span className="st-muted">끄면 돈 · 취미 · 일기 같은 칸이 다시 보여요</span>
+                <StudyModeToggle />
+              </div>
+            </>
+          ) : (
           <div className="st-more-grid">
             {studyTabs
               .filter((t) => !PHONE_TABS.includes(t.key) && t.key !== tab)
@@ -411,6 +436,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
               메인으로
             </button>
           </div>
+          )}
         </Sheet>
       )}
       <div className="st-main">
@@ -425,7 +451,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
           <Suspense fallback={<p className="st-muted">여는 중…</p>}>{content}</Suspense>
         </div>
       </div>
-      {!running && area === 'study' && tab !== 'settings' && <AddButton today={today} tab={tab} />}
+      {!running && (area === 'study' || (studyMode && !p0)) && tab !== 'settings' && <AddButton today={today} tab={tab} />}
       <Toaster />
       <TimerAlarm />
     </main>
@@ -506,6 +532,7 @@ function VaultNav({ sub }: { sub?: string }) {
 /** 시험 화면 옆(폰은 아래) 메뉴: 시험 · 수행평가 · 성적 · 내신 목표 · 목표 대학 · 채점 */
 function ExamNav({ id }: { id?: string }) {
   const on = examItem(id);
+  const studyMode = useStudyMode();
   return (
     <nav className="st-nav" aria-label="시험 메뉴">
       <button className="st-tab st-tab-home" onClick={() => go('/study')}>
@@ -513,7 +540,7 @@ function ExamNav({ id }: { id?: string }) {
         <span className="st-tab-label">공부로</span>
         <span className="st-tab-short">공부</span>
       </button>
-      {EXAM_ITEMS.map((it) => (
+      {EXAM_ITEMS.filter((it) => !studyMode || !STUDY_MODE_HIDE_EXAM.includes(it.key) || it.key === on).map((it) => (
         <button key={it.key} className={`st-tab ${on === it.key ? 'on' : ''}`} aria-current={on === it.key ? 'page' : undefined} onClick={() => go(it.to!)}>
           <Icon name={it.icon} />
           <span className="st-tab-label">{it.label}</span>
@@ -549,6 +576,31 @@ function AiNav({ path }: { path: string[] }) {
           <b className="st-count muted">{s.n}</b>
         </button>
       ))}
+    </nav>
+  );
+}
+
+/** 공부 모드 메뉴: 오늘 · 플래너 · 타이머 · 문제집 · 단어 · 복습 · 성적 + 더 보기 (영역을 거치지 않고 바로) */
+function StudyModeNav({ active, onMore }: { active: string; onMore: () => void }) {
+  const d = useStudy();
+  const today = useToday();
+  const reviewCount = reviewCountToday(d, today);
+  return (
+    <nav className="st-nav st-nav-flat" aria-label="공부 메뉴">
+      {STUDY_NAV.map((t) => (
+        <button key={t.key} className={`st-tab ${active === t.key ? 'on' : ''}`} aria-current={active === t.key ? 'page' : undefined} onClick={() => go(t.to)}>
+          <Icon name={t.icon} />
+          <span className="st-tab-label">{t.label}</span>
+          <span className="st-tab-short">{t.label}</span>
+          {t.key === 'review' && reviewCount > 0 && <b className="st-count">{reviewCount}</b>}
+          {t.key === 'time' && active !== 'time' && <TimerChip />}
+        </button>
+      ))}
+      <button className="st-tab st-tab-more st-tab-flatmore" aria-label="더 보기" onClick={onMore}>
+        <Icon name="more" />
+        <span className="st-tab-label">더 보기</span>
+        <span className="st-tab-short">더 보기</span>
+      </button>
     </nav>
   );
 }

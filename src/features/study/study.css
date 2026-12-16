@@ -12298,3 +12298,21 @@ button.mt-pill {
 .cp-table div.math span:last-child {
   font-weight: 600;
 }
+
+/* 공부 모드 메뉴 (Study.tsx StudyModeNav): 더 보기는 PC 에서도 */
+.st-tab-more.st-tab-flatmore {
+  display: flex !important;
+}
+.st-more-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.st-more-mode .sm-toggle small {
+  white-space: nowrap;
+}

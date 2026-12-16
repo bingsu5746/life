@@ -16,6 +16,8 @@ import { doneUpTo, finishPlan, markBook, markDays, markHwPages, patchHwItem, par
 import { minutesText } from './timer';
 import { DdayHero } from './ExamHero';
 import { PlannerCard } from './CsatPlanner';
+import { upcomingExams } from './exams';
+import { useStudyMode } from '../../lib/studyMode';
 import { EveBanner } from './Eve';
 import { forecastFor } from './forecast';
 import { TaskCard, upcomingTasks } from './Assessments';
@@ -28,6 +30,7 @@ export function Today() {
   const d = useStudy();
   const words = useWords();
   const today = useToday();
+  const studyMode = useStudyMode();
   const plans = useMemo(() => planViews(d, words, today), [d, words, today]);
   const hws = useMemo(() => homeworkViews(d, today).filter((h) => !h.finished || h.due >= today), [d, today]);
   const lists = useMemo(() => wordListViews(d, words, today, plans), [d, words, today, plans]);
@@ -76,7 +79,7 @@ export function Today() {
     <div className="st-today">
       <EveBanner today={today} />
       <PlannerCard checks={false} />
-      <DdayHero today={today} />
+      {(!studyMode || upcomingExams(d, today).length > 0) && <DdayHero today={today} />}
       <RecallCard today={today} />
       <header className="st-today-head">
         <div>
@@ -99,9 +102,9 @@ export function Today() {
         </Empty>
       )}
 
-      {classes.length > 0 && <p className="st-classes">오늘 수업: {classes.map((id) => d.subjects[id].name).join(' · ')}</p>}
+      {!studyMode && classes.length > 0 && <p className="st-classes">오늘 수업: {classes.map((id) => d.subjects[id].name).join(' · ')}</p>}
 
-      {d.settings.school && <SchoolToday today={today} />}
+      {!studyMode && d.settings.school && <SchoolToday today={today} />}
 
       {(weekday0 === 0 || weekday0 === 1) && (
         <button className="st-dday-empty" onClick={() => go(`/time/week-${weekday0 === 0 ? weekStart(today) : addDays(weekStart(today), -7)}`)}>
@@ -111,7 +114,7 @@ export function Today() {
 
       {!d.settings.hiddenTabs?.includes('condition') && <ConditionCard today={today} />}
 
-      {tasks.length > 0 && (
+      {!studyMode && tasks.length > 0 && (
         <section className="st-card">
           <h3 className="st-h">수행평가</h3>
           {tasks.map((a) => (
@@ -120,7 +123,7 @@ export function Today() {
         </section>
       )}
 
-      {previews.length > 0 && (
+      {!studyMode && previews.length > 0 && (
         <section className="st-card">
           <h3 className="st-h">예습</h3>
           {previews.map((p) => (

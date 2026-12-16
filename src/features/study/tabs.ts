@@ -13,6 +13,30 @@ export const TABS = [
   { key: 'life', label: '할 일·습관', short: '할 일' },
 ] as const;
 
+/** 공부 모드의 메뉴: 영역 없이 공부 칸들을 바로 (나머지는 「더 보기」) */
+export const STUDY_NAV: { key: string; label: string; icon: string; to: string }[] = [
+  { key: 'today', label: '오늘', icon: 'today', to: '/' },
+  { key: 'planner', label: '플래너', icon: 'planner', to: '/planner' },
+  { key: 'time', label: '타이머', icon: 'time', to: '/time' },
+  { key: 'books', label: '문제집', icon: 'books', to: '/books' },
+  { key: 'words', label: '단어', icon: 'words', to: '/words' },
+  { key: 'review', label: '복습', icon: 'review', to: '/review' },
+  { key: 'exams', label: '성적', icon: 'up', to: '/exams/grades' },
+];
+export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
+  { label: 'AI 문제 풀이', icon: 'area-ai', to: '/ai' },
+  { label: '할 일 · 습관', icon: 'life', to: '/life' },
+  { label: '달력', icon: 'exams', to: '/calendar' },
+  { label: '통계', icon: 'chart', to: '/week' },
+  { label: '하루 마감', icon: 'moon', to: '/checkin' },
+  { label: '번역', icon: 'translate', to: '/translate' },
+  { label: '수학 방', icon: 'math', to: '/math' },
+  { label: '과외', icon: 'tutor', to: '/tutor' },
+  { label: '설정', icon: 'settings', to: '/settings' },
+];
+/** 공부 모드에서 시험 메뉴에서 뺄 칸 (정시: 수행평가 · 내신 목표) */
+export const STUDY_MODE_HIDE_EXAM = ['tasks', 'goal'];
+
 /** 메인 화면의 영역 (공부 · 운동 · 돈 · 취미) */
 export const AREAS = [
   { key: 'home', label: '메인' },
