@@ -889,6 +889,7 @@ export function sanitizeSettings(s: unknown): StudySettings & { updatedAt: numbe
             startMin: Math.round(cl((x.csatPlan as Obj).startMin, 30, 900, 240)),
             step: Math.round(cl((x.csatPlan as Obj).step, 0, 120, 30)),
             maxMin: Math.round(cl((x.csatPlan as Obj).maxMin, 30, 900, 660)),
+            habitsV: typeof (x.csatPlan as Obj).habitsV === 'number' ? Math.round(cl((x.csatPlan as Obj).habitsV, 0, 99, 0)) : undefined,
           }
         : undefined,
     csatGoal: isObj(x.csatGoal)

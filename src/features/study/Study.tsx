@@ -92,6 +92,7 @@ const PRELOAD = [
 
 import { STUDY_MODE_AREAS, useStudyMode } from '../../lib/studyMode';
 import { STUDY_NAV, STUDY_MORE, STUDY_MODE_HIDE_EXAM } from './tabs';
+import { HABITS_V, migrateHabits } from './csatPlan';
 import { StudyModeToggle } from '../life/StudyModeToggle';
 import { activeItem, AREA_ITEMS, CAL_ITEMS, AREAS, BASKETBALL_ITEMS, basketballItem, EXAM_ITEMS, examItem, GAME_ITEMS, gameItem, champItems, champItem, HOBBY_PARTS, MOVIE_ITEMS, movieItem, NBA_ITEMS, nbaItem, REVIEW_ITEMS, reviewItem, SETTING_CATS, TABS, TRAVEL_ITEMS, travelItem, type AreaKey } from './tabs';
 export { TABS };
@@ -133,6 +134,15 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
     const locks = pendingExamLocks(d, today);
     if (locks.length) putMany(locks.map((e) => ({ c: 'exams' as const, item: e as never })));
   }, [d, today, syncReady]);
+  // 수능 플래너: 예전 판이 넣은 긴 체크리스트를 짧게 (한 번만)
+  useEffect(() => {
+    if (!syncReady) return;
+    const plan = d.settings.csatPlan;
+    if (!plan || (plan.habitsV ?? 0) >= HABITS_V) return;
+    const changed = migrateHabits(alive(d.habits));
+    if (changed.length) putMany(changed.map((h) => ({ c: 'habits' as const, item: h as never })));
+    setSettings({ csatPlan: { ...plan, habitsV: HABITS_V } });
+  }, [d, syncReady]);
   // 반복 할 일: 오늘 것을 만든다
   useEffect(() => {
     if (!syncReady) return;

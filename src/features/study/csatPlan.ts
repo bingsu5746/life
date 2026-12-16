@@ -82,22 +82,32 @@ export function planView(d: Pick<StudyData, 'sessions' | 'settings'>, plan: Csat
   return { goal, done, next, recent, started: today >= plan.from, dayN: t.size };
 }
 
-/** 플래너를 시작할 때 습관으로 넣어 주는 체크리스트 (이름이 같은 습관이 있으면 넣지 않는다) */
+/** 플래너를 시작할 때 습관으로 넣어 주는 체크리스트: 공부 자체는 목표 시간이 재니까, 생활 습관만 짧게 */
 export const STARTER_HABITS: { name: string; icon: string; weekdays: number[] }[] = [
   { name: '5시 기상', icon: '🌅', weekdays: [] },
-  { name: '영어 단어 20분', icon: '📖', weekdays: [] },
-  { name: '공부할 때 폰은 다른 방에', icon: '📵', weekdays: [] },
-  { name: '오늘 배운 수학 개념 부모님께 설명하기', icon: '✍️', weekdays: [] },
-  { name: '국어 문법 강의 1강', icon: '📖', weekdays: [] },
-  { name: '탐구 강의 1강 + 그날 복습', icon: '🎧', weekdays: [1, 2, 3, 4, 5, 6] },
-  { name: '한국사 강의 1강', icon: '🎧', weekdays: [3, 6] },
+  { name: '영단어', icon: '📖', weekdays: [] },
   { name: '22시 취침', icon: '😴', weekdays: [] },
 ];
 
+/** 예전 판이 넣은 체크리스트 정리: 이름 바꿀 것 · 보관할 것 (사용자가 직접 만든 습관은 건드리지 않는다) */
+export const OLD_HABIT_RENAME: Record<string, string> = { '영어 단어 20분': '영단어' };
+export const OLD_HABIT_ARCHIVE = ['공부할 때 폰은 다른 방에', '오늘 배운 수학 개념 부모님께 설명하기', '국어 문법 강의 1강', '탐구 강의 1강 + 그날 복습', '한국사 강의 1강'];
+export const HABITS_V = 2;
+
+export function migrateHabits<H extends { name: string; archived?: boolean }>(list: H[]): H[] {
+  const out: H[] = [];
+  for (const h of list) {
+    if (h.archived) continue;
+    if (OLD_HABIT_ARCHIVE.includes(h.name)) out.push({ ...h, archived: true });
+    else if (OLD_HABIT_RENAME[h.name]) out.push({ ...h, name: OLD_HABIT_RENAME[h.name] });
+  }
+  return out;
+}
+
 /** 월별 로드맵 (그 달 첫날 기준으로 지금 달을 고른다) */
 export const ROADMAP: { from: string; title: string; label: string; items: string[] }[] = [
-  { from: '2026-12', title: '12월', label: '리셋', items: ['생활 복구: 5시 기상 · 22시 취침 · 폰 분리', '부모님과 수학 진단: 어느 단원부터 무너졌는지', '국어 문법 · 탐구 · 한국사 강의 고르기 (맛보기 후)'] },
-  { from: '2027-01', title: '1월', label: '방학 · 수학 대수', items: ['수학: 지수 · 로그 → 삼각함수 → 수열 개념 + 기본 문제', '국어: 문법 개념 강의 완강, 기출 지문 매일 (시간 재기)', '통합사회 개념 1회독 · 한국사 개념 1회독'] },
+  { from: '2026-12', title: '12월', label: '리셋', items: ['생활 복구: 5시 기상 · 22시 취침', '부모님과 수학 진단: 어느 단원부터 무너졌는지', '국어 문법 · 탐구 · 한국사: 무엇으로 공부할지 정하기 (가진 문제집 · 인강)'] },
+  { from: '2027-01', title: '1월', label: '방학 · 수학 대수', items: ['수학: 지수 · 로그 → 삼각함수 → 수열 개념 + 기본 문제', '국어: 문법 개념 정리, 기출 지문 매일 (시간 재기)', '통합사회 개념 1회독 · 한국사 개념 1회독'] },
   { from: '2027-02', title: '2월', label: '미적분I · 확통', items: ['수학: 극한 · 연속 → 미분 → 적분, 확통 정리', '국어: 문법 문제집 시작, 문학 갈래별 기출', '통합과학 개념 1회독 · 통합사회 마무리'] },
   { from: '2027-03', title: '3월', label: '진단', items: ['3월 학평으로 위치 확인', '평가원 2028 수능 시행 기본계획(출제범위) 확인 → 계획 맞추기', '수학: 유형 문제로 개념 굳히기'] },
   { from: '2027-04', title: '4–5월', label: '기출 1회독', items: ['수학: 출제범위 기출 1회독, 틀린 문항 표시', '국어: 기출 세트를 실전 시간으로, 마지막 지문 시간 확보', '탐구: 학평 · 예시문항'] },
@@ -114,14 +124,14 @@ export function roadmapIndex(today: DateStr): number {
 /** 방학 하루 시간표 (최종 목표 11시간 기준) */
 export const DAY_TABLE: { time: string; what: string; math?: boolean }[] = [
   { time: '05:00', what: '기상 · 홈트 15분 · 영단어 20분' },
-  { time: '06:00–08:30', what: '수학 개념 (부모님 영상 · 인강)', math: true },
-  { time: '09:00–11:30', what: '국어: 문법 강의 → 기출 지문 (시간 재기)' },
+  { time: '06:00–08:30', what: '수학 개념 (부모님 영상)', math: true },
+  { time: '09:00–11:30', what: '국어: 문법 개념 → 기출 지문 (시간 재기)' },
   { time: '12:30–15:00', what: '수학 문제 (오늘 개념 확인)', math: true },
-  { time: '15:20–17:00', what: '탐구 강의 + 복습 (월수금 통사 · 화목토 통과)' },
+  { time: '15:20–17:00', what: '탐구 개념 + 복습 (월수금 통사 · 화목토 통과)' },
   { time: '18:30–20:30', what: '수학: 부모님과 질문 · 검사', math: true },
   { time: '20:30–21:30', what: '오늘 오답 · 수/토 한국사' },
   { time: '21:30', what: '내일 할 것 적기 → 22시 취침' },
 ];
 
-export const newPlan = (today: DateStr): CsatPlan => ({ from: today, ...PLAN_DEFAULT });
+export const newPlan = (today: DateStr): CsatPlan => ({ from: today, ...PLAN_DEFAULT, habitsV: HABITS_V });
 export const yesterday = (today: DateStr) => addDays(today, -1);
