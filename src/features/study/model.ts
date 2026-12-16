@@ -129,6 +129,8 @@ export interface StudySettings {
   csatGoal?: CsatGoal;
   /** 달력 칸 아래 점에서 뺄 종류 (과외 · 결제 …) */
   calHide?: string[];
+  /** 수능 플래너: 시작한 날 · 첫 하루 목표(분) · 하루에 늘리는 분 · 최대(분) */
+  csatPlan?: { from: DateStr; startMin: number; step: number; maxMin: number };
 }
 
 export interface CsatGoal {

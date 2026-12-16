@@ -29,10 +29,11 @@ import { notifyRemind } from '../auth/api';
 import { go, Icon, Sheet, Toaster, useToday } from './ui';
 
 /** 폰 아래 메뉴에 늘 보이는 공부 메뉴 (나머지는 「더 보기」) */
-const PHONE_TABS: string[] = ['today', 'exams', 'books', 'review', 'words', 'time'];
+const PHONE_TABS: string[] = ['today', 'planner', 'exams', 'books', 'words', 'time'];
 
 // 오늘 화면 말고는 열 때 받는다 (처음 여는 속도)
 const Today = lazy(() => import('./Today').then((m) => ({ default: m.Today })));
+const PlannerPage = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.PlannerPage })));
 const MathRoom = lazy(() => import('./MathRoom').then((m) => ({ default: m.MathRoom })));
 const Books = lazy(() => import('./Books').then((m) => ({ default: m.Books })));
 const Life = lazy(() => import('./Life').then((m) => ({ default: m.Life })));
@@ -100,6 +101,8 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   const words = useWords();
   const today = useToday();
   const [more, setMore] = useState(false);
+  // 공부 모드(기본 켜짐): 공부와 상관없는 알림 · 소식은 쉬게 한다
+  const studyMode = useStudyMode();
   // 영역: 주소 맨 앞이 없으면 메인, fitness·money·hobby·movies 면 그 영역, 그 밖(study·공부 칸들·설정)은 공부
   const p0 = path[0];
   const isSearch = p0 === 'search';
@@ -168,7 +171,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
         .then(([{ breakWordReminders, bedtimeReminders, diaryNagReminders }, forecast]) => {
           if (gone) return;
           // 일정 · 빚 갚을 날 · 쉬는 시간 단어 · 잘 시간 · 일기 안 쓴 밤 · 약 · 비 예보 (서버는 60개까지라 가까운 것부터)
-          const items = [...reminders(d, today), ...breakWordReminders(d, words, today), ...bedtimeReminders(d, today), ...diaryNagReminders(d, today), ...medReminders(d, today), ...(forecast ? rainReminders(d, forecast, today) : []), ...afterExamReminder(upcomingExams(d, today)[0] ? examEnd(upcomingExams(d, today)[0]) : null, d.settings.afterExam)].sort((a, b) => a.at - b.at).slice(0, 60);
+          const items = [...reminders(d, today), ...breakWordReminders(d, words, today), ...bedtimeReminders(d, today), ...(studyMode ? [] : diaryNagReminders(d, today)), ...medReminders(d, today), ...(forecast ? rainReminders(d, forecast, today) : []), ...afterExamReminder(upcomingExams(d, today)[0] ? examEnd(upcomingExams(d, today)[0]) : null, d.settings.afterExam)].sort((a, b) => a.at - b.at).slice(0, 60);
           const key = JSON.stringify(items);
           if (lastRemind.current === key) return;
           return notifyRemind(items).then(() => (lastRemind.current = key));
@@ -179,10 +182,10 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
       gone = true;
       clearTimeout(t);
     };
-  }, [d.events, d.moneyTx, d.diary, d.settings.diaryNag, d.settings.breakWords, d.settings.schoolTimetable, d.settings.birthdays, d.settings.movieNews, d.settings.bedRemind, d.settings.sleepGoal, d.settings.meds, d.settings.medLog, d.settings.rainRemind, d.settings.weatherPlace, d.settings.afterExam, d.exams, words, today, loggedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.events, d.moneyTx, d.diary, d.settings.diaryNag, d.settings.breakWords, d.settings.schoolTimetable, d.settings.birthdays, d.settings.movieNews, d.settings.bedRemind, d.settings.sleepGoal, d.settings.meds, d.settings.medLog, d.settings.rainRemind, d.settings.weatherPlace, d.settings.afterExam, d.exams, words, today, loggedIn, studyMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // 보고 싶은 영화 소식: 하루 한 번 (이 기기) OTT · 극장 상영 · 재개봉을 찾아 새 것만 남긴다
   useEffect(() => {
-    if (!loggedIn || !syncReady) return;
+    if (!loggedIn || !syncReady || studyMode) return;
     const want = alive(d.movies).filter((m) => m.status === 'want').slice(0, 40);
     if (!want.length) return;
     let day = '';
@@ -206,7 +209,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
     }, 8000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loggedIn, syncReady, today]);
+  }, [loggedIn, syncReady, today, studyMode]);
   // 새 영단어에 예문을 저절로 (로그인했을 때, 단어가 바뀌고 잠시 뒤)
   useEffect(() => {
     if (!loggedIn || !syncReady) return;
@@ -248,6 +251,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (area === 'news') content = <NewsPage sub={path[1]} />;
   else if (area === 'ai' && path[1] === 's' && path[2]) content = <SubjectProblems subject={path[2]} />;
   else if (area === 'ai') content = <Solve open={path[1]} />;
+  else if (tab === 'planner') content = <PlannerPage />;
   else if (tab === 'books') content = <Books id={id} sub={sub} />;
   else if (tab === 'tutor') content = <Tutors sub={id} />;
   else if (tab === 'math') content = <MathRoom />;
@@ -260,7 +264,6 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (tab === 'exams') content = <Exams id={id} sub={sub} />;
   else content = <Today />;
 
-  const studyMode = useStudyMode();
   const studyTabs = TABS.filter((t) => t.key === 'today' || t.key === tab || !d.settings.hiddenTabs?.includes(t.key));
   return (
     <main className={`study ${running ? 'running' : ''}`}>
@@ -344,7 +347,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
             <span className="st-tab-label">메인으로</span>
             <span className="st-tab-short">메인</span>
           </button>
-          {SETTING_CATS.map((c) => {
+          {SETTING_CATS.filter((c) => !studyMode || c.key !== 'life' || path[1] === 'life').map((c) => {
             const on = (path[1] ?? 'general') === c.key || (!SETTING_CATS.some((x) => x.key === path[1]) && c.key === 'general');
             return (
               <button key={c.key} className={`st-tab ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => go(`/settings/${c.key}`)}>

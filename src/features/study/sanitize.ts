@@ -882,6 +882,15 @@ export function sanitizeSettings(s: unknown): StudySettings & { updatedAt: numbe
           .map((p) => ({ id: str(p.id, `p${Math.random().toString(36).slice(2, 10)}`).slice(0, 40), name: (p.name as string).trim().slice(0, 20), aliases: arr(p.aliases).filter((a): a is string => typeof a === 'string' && !!a.trim()).map((a) => a.trim().slice(0, 20)).slice(0, 8) }))
       : undefined,
     calHide: x.calHide === undefined ? undefined : arr(x.calHide).filter((t): t is string => typeof t === 'string' && t.length <= 20).slice(0, 20),
+    csatPlan:
+      isObj(x.csatPlan) && isDate((x.csatPlan as Obj).from)
+        ? {
+            from: (x.csatPlan as Obj).from as string,
+            startMin: Math.round(cl((x.csatPlan as Obj).startMin, 30, 900, 240)),
+            step: Math.round(cl((x.csatPlan as Obj).step, 0, 120, 30)),
+            maxMin: Math.round(cl((x.csatPlan as Obj).maxMin, 30, 900, 660)),
+          }
+        : undefined,
     csatGoal: isObj(x.csatGoal)
       ? {
           date: isDate((x.csatGoal as Obj).date) ? ((x.csatGoal as Obj).date as string) : undefined,

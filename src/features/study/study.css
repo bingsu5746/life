@@ -12110,3 +12110,191 @@ button.mt-pill {
   gap: 12px;
   padding-top: 24px;
 }
+
+/* 수능 플래너 (CsatPlanner.tsx) */
+.cp {
+  display: grid;
+  gap: 10px;
+}
+.cp-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.cp-dday {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+.cp-more {
+  margin-left: auto;
+}
+.cp-goal {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cp-goal b {
+  font-size: 1.9rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.cp-goal span {
+  color: var(--muted);
+}
+.cp-groups {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.cp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+.cp-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-row em {
+  font-style: normal;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cp-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.cp-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.cp-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cp-month {
+  font-size: 0.82rem;
+  margin-left: auto;
+}
+.cp-checks {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.cp-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 0.92rem;
+}
+.cp-check.done span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.cp-page {
+  display: grid;
+  gap: 16px;
+}
+.cp-hist {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  overflow-x: auto;
+  padding: 8px 0 2px;
+}
+.cp-day {
+  flex: 1 0 18px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.cp-day small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.cp-col {
+  position: relative;
+  width: 100%;
+  max-width: 22px;
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+}
+.cp-col i {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--line-strong);
+}
+.cp-col i.ok {
+  background: var(--accent);
+}
+.cp-col s {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  border-top: 1.5px dashed var(--muted);
+}
+.cp-road {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cp-road > li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cp-road > li.now {
+  border-color: var(--accent);
+}
+.cp-road > li.past {
+  opacity: 0.55;
+}
+.cp-road b span {
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.cp-road ul {
+  margin: 6px 0 0;
+  padding-left: 1.1em;
+  font-size: 0.9rem;
+}
+.cp-table {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cp-table div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+.cp-table div + div {
+  border-top: 1px solid var(--line);
+}
+.cp-table span:first-child {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cp-table div.math span:last-child {
+  font-weight: 600;
+}

@@ -1,6 +1,7 @@
 // 아래(폰)·왼쪽(PC) 메뉴의 칸들. 설정에서 칸을 숨길 수 있다 (오늘 칸은 빼고)
 export const TABS = [
   { key: 'today', label: '오늘' },
+  { key: 'planner', label: '수능 플래너', short: '플래너' },
   { key: 'exams', label: '시험' },
   { key: 'books', label: '문제집' },
   { key: 'tutor', label: '과외' },

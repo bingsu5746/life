@@ -15,6 +15,7 @@ import { todaySummary } from '../study/select';
 import { put, setSettings, useStudy, useWords } from '../study/store';
 import { STUDY_MODE_AREAS, useStudyMode } from '../../lib/studyMode';
 import { StudyModeToggle } from './StudyModeToggle';
+import { PlannerCard } from '../study/CsatPlanner';
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_PLACE, getWeather, weatherText, type Weather } from './weather';
 import { minutesText } from '../study/timer';
@@ -149,6 +150,7 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
           ))}
         </nav>
       )}
+      <PlannerCard />
       <ConditionPrompt today={today} />
       {!studyMode && <ChangeBanner today={today} />}
       {!studyMode && <EveBanner today={today} />}

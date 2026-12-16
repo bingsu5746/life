@@ -15,6 +15,7 @@ import { put, useStudy, useWords } from './store';
 import { doneUpTo, finishPlan, markBook, markDays, markHwPages, patchHwItem, parseWrong, quickWrongNotes } from './actions';
 import { minutesText } from './timer';
 import { DdayHero } from './ExamHero';
+import { PlannerCard } from './CsatPlanner';
 import { EveBanner } from './Eve';
 import { forecastFor } from './forecast';
 import { TaskCard, upcomingTasks } from './Assessments';
@@ -74,6 +75,7 @@ export function Today() {
   return (
     <div className="st-today">
       <EveBanner today={today} />
+      <PlannerCard checks={false} />
       <DdayHero today={today} />
       <RecallCard today={today} />
       <header className="st-today-head">
