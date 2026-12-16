@@ -138,7 +138,6 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
       {on('quick') && (
         <nav className="hm-quick" aria-label="바로 가기">
           {[
-            { to: '/calendar', label: '달력' },
             { to: '/plan', label: '주간 계획' },
             { to: '/week', label: '통계' },
             { to: '/checkin', label: '하루 마감', on: new Date().getHours() >= 20 },

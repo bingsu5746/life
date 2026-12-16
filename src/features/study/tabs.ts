@@ -26,7 +26,6 @@ export const STUDY_NAV: { key: string; label: string; icon: string; to: string }
 export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
   { label: 'AI 문제 풀이', icon: 'area-ai', to: '/ai' },
   { label: '할 일 · 습관', icon: 'life', to: '/life' },
-  { label: '달력', icon: 'exams', to: '/calendar' },
   { label: '통계', icon: 'chart', to: '/week' },
   { label: '하루 마감', icon: 'moon', to: '/checkin' },
   { label: '번역', icon: 'translate', to: '/translate' },
