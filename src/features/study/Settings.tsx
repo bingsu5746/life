@@ -1,4 +1,5 @@
 // 공부 설정: 과목 · 시험 · 쉬는 날 · 과외 날 비율 · 복습 간격 · 타이머
+import { StudyModeToggle } from '../life/StudyModeToggle';
 import { useState } from 'react';
 import { HomeEditor } from '../life/Home';
 import { shortDate } from './dates';
@@ -33,6 +34,10 @@ export function Settings({ cat: cat0 }: { cat?: string }) {
 
       {cat === 'general' && (
         <>
+          <section className="st-card st-more-mode">
+            <span className="st-muted">공부 모드: 기록 · 단어만 보여요. 끄면 숨긴 화면(오늘 · 플래너 · 문제집 · 돈 · 일기 …)이 다시 다 보여요</span>
+            <StudyModeToggle />
+          </section>
           <h3 className="st-h">메인 화면</h3>
           <HomeEditor />
           <section className="st-card st-form">

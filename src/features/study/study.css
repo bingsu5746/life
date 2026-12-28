@@ -12381,3 +12381,9 @@ button.mt-pill {
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
+/* 공부 모드: 기록 · 단어 두 칸 */
+.st-card.st-more-mode {
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}

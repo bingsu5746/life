@@ -8,6 +8,7 @@ import { AREAS, HOBBY_PARTS } from './features/study/tabs';
 import { AiPill } from './features/study/AiPill';
 import { canLeave, toast } from './features/study/ui';
 import { ErrorBoundary } from './ErrorBoundary';
+import { useStudyMode } from './lib/studyMode';
 
 // 로그인 · 계정 창은 누를 때 받는다 (첫 화면을 가볍게)
 const LoginModal = lazy(() => import('./features/auth/LoginModal').then((m) => ({ default: m.LoginModal })));
@@ -30,6 +31,7 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [sync, setSync] = useState(getSyncStatus);
+  const studyMode = useStudyMode();
   useEffect(() => onSyncStatus(setSync), []);
   // 인터넷 끊김 표시 · 다른 기기 것이 더 최근이라 바뀐 것 알리기
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
@@ -108,18 +110,20 @@ export default function App() {
           <img src="/icon.svg" alt="" width={30} height={30} />
           <span>Life</span>
         </button>
-        {crumb && (
+        {crumb && !studyMode && (
           <button className="crumb" onClick={() => (window.location.hash = crumb.to)}>
             {crumb.label}
           </button>
         )}
         <AiPill ai={path[0] === 'ai' ? (path[1] ?? '') : undefined} />
         <div className="account">
+          {!studyMode && (
           <button className="gear-btn search-btn" aria-label="검색" title="검색 ( / )" onClick={() => (window.location.hash = '/search')}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
             </svg>
           </button>
+          )}
           <button className="gear-btn" aria-label="설정" title="설정" onClick={() => (window.location.hash = '/settings')}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />

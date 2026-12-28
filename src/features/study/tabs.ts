@@ -13,13 +13,16 @@ export const TABS = [
   { key: 'life', label: '할 일·습관', short: '할 일' },
 ] as const;
 
-/** 공부 모드의 메뉴: 영역 없이 공부 칸들을 바로 (나머지는 「더 보기」) */
+/** 공부 모드의 메뉴: 기록(첫 화면) · 단어 두 칸만 (사용자 요청). 나머지 화면은 숨김 — 주소로는 열리고, 설정에서 공부 모드를 끄면 다 보인다 */
 export const STUDY_NAV: { key: string; label: string; icon: string; to: string }[] = [
-  { key: 'today', label: '오늘', icon: 'today', to: '/' },
-  { key: 'planner', label: '플래너', icon: 'planner', to: '/planner' },
-  { key: 'time', label: '타이머', icon: 'time', to: '/time' },
-  { key: 'books', label: '문제집', icon: 'books', to: '/books' },
+  { key: 'time', label: '기록', icon: 'time', to: '/' },
   { key: 'words', label: '단어', icon: 'words', to: '/words' },
+];
+/** 예전 공부 모드 메뉴 (숨김): 오늘 · 플래너 · 문제집 · 복습 · 성적 */
+export const STUDY_NAV_HIDDEN: { key: string; label: string; icon: string; to: string }[] = [
+  { key: 'today', label: '오늘', icon: 'today', to: '/study' },
+  { key: 'planner', label: '플래너', icon: 'planner', to: '/planner' },
+  { key: 'books', label: '문제집', icon: 'books', to: '/books' },
   { key: 'review', label: '복습', icon: 'review', to: '/review' },
   { key: 'exams', label: '성적', icon: 'up', to: '/exams/grades' },
 ];
