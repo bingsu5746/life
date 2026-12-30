@@ -743,7 +743,8 @@ export function sanitizeSettings(s: unknown): StudySettings & { updatedAt: numbe
             memo: optStr(m.memo)?.trim().slice(0, 100) || undefined,
           }))
       : undefined,
-    market: isObj(x.market) && isDate((x.market as Obj).since) ? sanitizeMarket(x.market as Obj) : undefined,
+    // 없앤 시장 기능의 옛 자료: 지우지 않고 그대로 보관
+    market: isObj(x.market) ? x.market : undefined,
     rainRemind: x.rainRemind === false ? false : undefined,
     vacation:
       isObj(x.vacation) && isDate((x.vacation as Obj).from) && isDate((x.vacation as Obj).to) && ((x.vacation as Obj).to as string) >= ((x.vacation as Obj).from as string)
@@ -965,85 +966,4 @@ const fixWord: Fix = (x) =>
 /** 단어 묶음 다듬기 */
 export function sanitizeWords(w: unknown): WordsData {
   return fixRecords(w, fixWord) as unknown as Record<Id, Word>;
-}
-
-const rid = (p: string) => `${p}${Math.random().toString(36).slice(2, 10)}`;
-const money = (v: unknown) => Math.round(cl(v, 0, 10_000_000, 0));
-/** 시장 (은화). 예전(포인트) 시장 자료는 보상 이름만 옮긴다 */
-function sanitizeMarket(m: Obj) {
-  const old = !('weeklyTarget' in m);
-  const bump = (typeof m.priceV === 'number' ? m.priceV : 1) < 2;
-  const kind = (v: unknown) => (v === 'game' || v === 'fun' || v === 'meet' || v === 'thing' || v === 'pass' || v === 'perk' ? v : 'fun');
-  const effect = (v: unknown): 'fever' | 'shield' | 'half' | 'permit' | undefined => (v === 'fever' || v === 'shield' || v === 'half' || v === 'permit' ? v : undefined);
-  const items = arr(m.items)
-    .filter((it): it is Obj => isObj(it) && typeof it.name === 'string' && !!it.name.trim())
-    .slice(0, 60)
-    .map((it) => {
-      const k = old ? (/게임/.test(it.name as string) ? 'game' : 'fun') : kind(it.kind);
-      return {
-        id: str(it.id, rid('i')).slice(0, 40),
-        name: (it.name as string).trim().slice(0, 30),
-        kind: k as 'game' | 'fun' | 'meet' | 'thing' | 'pass' | 'perk',
-        minutes: k === 'thing' || k === 'pass' || k === 'perk' ? undefined : Math.round(cl(it.minutes, 1, 600, 30)),
-        // 가격 판 1 → 2: 상점 값 1.5배
-        price: old ? 225 : Math.max(1, Math.round((money(it.price) || 1) * (bump ? 1.5 : 1))),
-        won: k === 'thing' ? money(it.won) : undefined,
-        pieces: k === 'thing' && typeof it.pieces === 'number' && it.pieces >= 2 ? Math.round(cl(it.pieces, 2, 100, 10)) : undefined,
-        tier: typeof it.tier === 'number' ? Math.round(cl(it.tier, 0, 3, 0)) || undefined : undefined,
-        wishId: optStr(it.wishId)?.slice(0, 40),
-        effect: effect(it.effect),
-      };
-    });
-  const at = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-  return {
-    since: m.since as string,
-    weeklyTarget: Math.round(cl(m.weeklyTarget, 60, 100 * 60, 30 * 60)),
-    minDay: isObj(m.minDay) ? { weekday: Math.round(cl((m.minDay as Obj).weekday, 0, 900, 60)), weekend: Math.round(cl((m.minDay as Obj).weekend, 0, 900, 120)) } : { weekday: 60, weekend: 120 },
-    wonPerGold: Math.round(cl(bump ? (typeof m.wonPerGold === 'number' ? m.wonPerGold : 5000) / 1.5 : m.wonPerGold, 100, 1_000_000, 3333)),
-    priceV: 2,
-    items,
-    buys: old
-      ? []
-      : arr(m.buys)
-          .filter((b): b is Obj => isObj(b) && typeof b.name === 'string')
-          .slice(-500)
-          .map((b) => ({ id: str(b.id, rid('b')).slice(0, 40), itemId: str(b.itemId).slice(0, 40), name: (b.name as string).slice(0, 30), kind: kind(b.kind) as 'game' | 'fun' | 'meet' | 'thing' | 'pass' | 'perk', minutes: b.minutes === undefined ? undefined : Math.round(cl(b.minutes, 0, 600, 0)), price: money(b.price), tax: money(b.tax), at: at(b.at), used: b.used === true ? true : undefined, expires: isDate(b.expires) ? (b.expires as string) : undefined, usedAt: typeof b.usedAt === 'number' ? b.usedAt : undefined, passDate: isDate(b.passDate) ? (b.passDate as string) : undefined, effect: effect(b.effect), piece: b.piece === true ? true : undefined })),
-    savings: arr(m.savings)
-      .filter(isObj)
-      .slice(-100)
-      .map((v) => ({ id: str(v.id, rid('s')).slice(0, 40), amount: money(v.amount), at: at(v.at), weeks: Math.round(cl(v.weeks, 1, 52, 1)), rate: cl(v.rate, 0, 1, 0), closedAt: typeof v.closedAt === 'number' ? v.closedAt : undefined })),
-    loans: arr(m.loans)
-      .filter((l): l is Obj => isObj(l) && isDate(l.due))
-      .slice(-100)
-      .map((l) => ({ id: str(l.id, rid('l')).slice(0, 40), amount: money(l.amount), at: at(l.at), due: l.due as string, rate: cl(l.rate, 0, 1, 0.07), repays: arr(l.repays).filter(isObj).slice(-100).map((r) => ({ at: at(r.at), amount: money(r.amount) })) })),
-    trades: arr(m.trades)
-      .filter((t): t is Obj => isObj(t) && typeof t.subjectId === 'string' && typeof t.qty === 'number')
-      .slice(-1000)
-      .map((t) => ({ id: str(t.id, rid('t')).slice(0, 40), subjectId: (t.subjectId as string).slice(0, 40), qty: Math.round(cl(t.qty, -100000, 100000, 0)), price: money(t.price), at: at(t.at) })),
-    play: isObj(m.play)
-      ? Object.fromEntries(
-          Object.entries(m.play)
-            .filter(([k, v]) => isDate(k) && typeof v === 'number')
-            .sort((a, b) => b[0].localeCompare(a[0]))
-            .slice(0, 120)
-            .map(([k, v]) => [k, Math.round(cl(v, 0, 1440, 0))]),
-        )
-      : {},
-    contracts: arr(m.contracts)
-      .filter((c): c is Obj => isObj(c) && isDate(c.date))
-      .slice(-200)
-      .map((c) => ({ id: str(c.id, rid('c')).slice(0, 40), at: at(c.at), date: c.date as string, minutes: Math.round(cl(c.minutes, 1, 1440, 60)), stake: money(c.stake), mult: cl(c.mult, 1, 10, 1) })),
-    bets: arr(m.bets)
-      .filter((b): b is Obj => isObj(b) && isDate(b.until) && typeof b.subject === 'string')
-      .slice(-100)
-      .map((b) => ({ id: str(b.id, rid('g')).slice(0, 40), at: at(b.at), kind: (b.kind === 'mock' ? 'mock' : 'school') as 'school' | 'mock', subject: (b.subject as string).slice(0, 20), target: Math.round(cl(b.target, 1, 9, 1)), stake: money(b.stake), mult: cl(b.mult, 1, 10, 1), until: b.until as string })),
-    lotto: arr(m.lotto)
-      .filter(isObj)
-      .slice(-500)
-      .map((l) => ({ id: str(l.id, rid('o')).slice(0, 40), at: at(l.at), price: money(l.price), prize: money(l.prize) })),
-    tier: isObj(m.tier) && typeof (m.tier as Obj).season === 'string' ? { season: ((m.tier as Obj).season as string).slice(0, 10), rank: Math.round(cl((m.tier as Obj).rank, 0, 3, 0)) } : undefined,
-    postExamSale: typeof m.postExamSale === 'number' ? cl(m.postExamSale, 0, 0.9, 0.3) : undefined,
-    stockOff: arr(m.stockOff).filter((x): x is string => typeof x === 'string').slice(0, 40),
-    examOnly: arr(m.examOnly).filter((x): x is string => typeof x === 'string').slice(0, 40),
-  };
 }

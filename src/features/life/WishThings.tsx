@@ -1,9 +1,8 @@
-// 위시리스트 › 물건: 사고 싶은 물건(가격 · 주소)을 바로 넣고, 시장에 올려 조각으로 모으기
+// 위시리스트 › 물건: 사고 싶은 물건(가격 · 주소)을 바로 넣기
 import { useState } from 'react';
 import { alive, newId, type WishItem } from '../study/model';
-import { getStudy, put, remove, setSettings, useStudy } from '../study/store';
-import { confirmDelete, Field, Sheet, toast } from '../study/ui';
-import { piecesOf, TIERS } from './market';
+import { put, remove, useStudy } from '../study/store';
+import { confirmDelete, Field, Sheet } from '../study/ui';
 
 export function WishThings({ adding, onAdded }: { adding: boolean; onAdded: () => void }) {
   const d = useStudy();
@@ -11,17 +10,6 @@ export function WishThings({ adding, onAdded }: { adding: boolean; onAdded: () =
   const things = alive(d.wishes)
     .filter((w) => w.kind === 'thing' && w.status !== 'done')
     .sort((a, b) => b.created - a.created);
-  const m = d.settings.market;
-  const listed = (w: WishItem) => m?.items.find((x) => x.wishId === w.id);
-  const toMarket = (w: WishItem) => {
-    const cur = getStudy().settings.market;
-    if (!cur) return toast('시장을 먼저 열어 주세요');
-    if (!w.won) return toast('가격을 먼저 넣어 주세요');
-    const pieces = w.won >= 100_000 ? 10 : w.won >= 30_000 ? 5 : undefined;
-    const tier = w.won >= 300_000 ? 3 : w.won >= 150_000 ? 2 : w.won >= 50_000 ? 1 : undefined;
-    setSettings({ market: { ...cur, items: [...cur.items, { id: newId(), name: w.title.slice(0, 30), kind: 'thing', price: 0, won: w.won, pieces, tier, wishId: w.id }] } });
-    toast(`시장 상점에 올렸어요${pieces ? ` · ${pieces}조각` : ''}${tier ? ` · ${TIERS[tier]} 이상` : ''}`);
-  };
   return (
     <section className="st-card">
       <div className="st-inline between">
@@ -32,8 +20,6 @@ export function WishThings({ adding, onAdded }: { adding: boolean; onAdded: () =
       </div>
       {!things.length && <p className="st-muted">사고 싶은 물건을 넣어 두세요.</p>}
       {things.map((w) => {
-        const it = listed(w);
-        const got = it?.pieces ? piecesOf(m!, it.id) : 0;
         return (
           <div key={w.id} className="gm-row">
             <span className="dg-noimg" />
@@ -42,14 +28,6 @@ export function WishThings({ adding, onAdded }: { adding: boolean; onAdded: () =
                 {w.title}
               </b>{' '}
               {w.won ? <small className="st-muted">{w.won.toLocaleString('ko-KR')}원</small> : null}
-              {it ? (
-                <small className="st-muted"> · 시장에 있음{it.pieces ? ` (${got}/${it.pieces}조각)` : ''}</small>
-              ) : (
-                <button className="st-link" onClick={() => toMarket(w)}>
-                  {' '}
-                  시장에 올리기
-                </button>
-              )}
               {w.link && (
                 <a className="st-link" href={w.link} target="_blank" rel="noreferrer">
                   {' '}

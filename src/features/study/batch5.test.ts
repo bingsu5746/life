@@ -92,7 +92,7 @@ describe('교과서 쪽 범위', async () => {
   });
 });
 
-describe('시장 · 비 예보 · 방학 · 휴대폰', async () => {
+describe('비 예보 · 방학 · 휴대폰', async () => {
   const { rainReminders } = await import('../life/events');
   const { vacationView, afterExamReminder } = await import('./vacation');
   const { missedStats } = await import('./dayLog');

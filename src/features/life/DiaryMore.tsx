@@ -118,7 +118,7 @@ export function LettersPage() {
         <section className="st-card">
           <h3 className="st-h">가는 중</h3>
           {waiting.map((l) => (
-            <div key={l.id} className="mt-row">
+            <div key={l.id} className="dy-letter">
               <span>
                 <b>{l.title || '편지'}</b>
                 <small>

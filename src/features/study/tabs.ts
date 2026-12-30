@@ -48,8 +48,6 @@ export const AREAS = [
   { key: 'money', label: '돈' },
   { key: 'hobby', label: '취미' },
   { key: 'diary', label: '일기' },
-  { key: 'market', label: '시장' },
-  { key: 'news', label: '뉴스' },
   { key: 'ai', label: 'AI' },
 ] as const;
 export type AreaKey = (typeof AREAS)[number]['key'];
@@ -85,27 +83,6 @@ export const AREA_ITEMS: Record<Exclude<AreaKey, 'home' | 'study'>, AreaItem[]> 
     { key: 'wish', label: '위시리스트', icon: 'gift' },
   ],
   ai: [{ key: '', label: '문제 풀이', icon: 'area-ai' }],
-  news: [
-    { key: '', label: '오늘', icon: 'news' },
-    { key: 'kr', label: '국내', icon: 'flag' },
-    { key: 'biz', label: '경제', icon: 'chart' },
-    { key: 'it', label: 'IT · 과학', icon: 'solve' },
-    { key: 'ent', label: '연예', icon: 'star' },
-    { key: 'sports', label: '스포츠', icon: 'ball' },
-    { key: 'world', label: '세계', icon: 'globe' },
-    { key: 'wbiz', label: '세계 경제', icon: 'bank' },
-    { key: 'wtech', label: '세계 기술', icon: 'sparkle' },
-  ],
-  market: [
-    { key: '', label: '시장', icon: 'area-market' },
-    { key: 'shop', label: '상점', icon: 'bag' },
-    { key: 'mine', label: '보관함', icon: 'ticket' },
-    { key: 'dare', label: '도전', icon: 'flag' },
-    { key: 'black', label: '암시장', icon: 'moon' },
-    { key: 'bank', label: '은행', icon: 'bank' },
-    { key: 'stocks', label: '주식', icon: 'chart' },
-    { key: 'rules', label: '규칙', icon: 'scale' },
-  ],
   diary: [
     { key: '', label: '일기', icon: 'area-diary' },
     { key: 'search', label: '찾기', icon: 'search' },
@@ -217,8 +194,6 @@ export function activeItem(area: keyof typeof AREA_ITEMS, sub?: string, p0?: str
   if (area === 'diary') return sub === 'search' || sub === 'ask' || sub === 'letter' || sub === 'people' || sub === 'words' || sub === 'dream' || sub === 'form' || sub === 'recap' ? sub : sub?.startsWith('highlight') ? 'highlight' : '';
   if (area === 'money') return sub === 'fixed' || sub === 'saving' || sub === 'wish' ? sub : '';
   if (area === 'hobby') return sub === 'wish' || sub === 'reading' ? sub : '';
-  if (area === 'news') return sub && ['kr', 'biz', 'it', 'ent', 'sports', 'world', 'wbiz', 'wtech'].includes(sub) ? sub : '';
-  if (area === 'market') return sub === 'shop' || sub === 'mine' || sub === 'dare' || sub === 'black' || sub === 'bank' || sub === 'stocks' || sub === 'rules' ? sub : '';
   return '';
 }
 

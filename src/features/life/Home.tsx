@@ -8,7 +8,6 @@ import { EveBanner } from '../study/Eve';
 import { MorningCard } from './Morning';
 import { MedsCard } from '../study/Meds';
 import { AfterExamCard, VacationCard } from '../study/Vacation';
-import { marketView, won as coin } from './market';
 import { ConditionPrompt } from '../study/ConditionCard';
 import { alive } from '../study/model';
 import { todaySummary } from '../study/select';
@@ -107,13 +106,6 @@ export function Home(_: { loggedIn: boolean; onLogin: () => void }) {
       lines: [`올해 본 영화 ${seen.filter((m) => m.watched?.startsWith(today.slice(0, 4))).length}편`],
       badge: nextOpen ? { big: dday(today, nextOpen.release!), small: nextOpen.title } : undefined,
     },
-    news: { lines: ['오늘의 국내 · 세계 뉴스'] },
-    market: (() => {
-      const m = d.settings.market;
-      if (!m) return { lines: ['공부로 은화를 벌어요'] };
-      const v = marketView(d, m, today);
-      return { lines: [coin(v.balance), v.overdue ? '대출이 밀렸어요' : `오늘 +${coin(v.todayInc?.total ?? 0)}`] };
-    })(),
     ai: { lines: [aiToday ? `오늘 질문 ${aiToday}개` : '오늘은 아직 안 물어봤어요'] },
     diary: {
       lines: [diaryToday ? '오늘 일기를 썼어요' : '오늘 일기를 아직 안 썼어요'],

@@ -18,7 +18,6 @@ import { tutorSessions } from './tutor';
 import { eventSessions } from '../life/events';
 import { autoDiaries } from '../life/diaryForm';
 import { eventsBetween, rainReminders, reminders } from '../life/events';
-import { blackOpen } from '../life/blackOpen';
 import { DEFAULT_PLACE, getForecast } from '../life/weather';
 import { addDays } from './dates';
 import { medReminders } from './meds';
@@ -60,9 +59,7 @@ const Movies = lazy(() => import('../life/Movies').then((m) => ({ default: m.Mov
 const Search = lazy(() => import('../life/Search').then((m) => ({ default: m.Search })));
 const LifeWeekPage = lazy(() => import('../life/LifeWeek').then((m) => ({ default: m.LifeWeekPage })));
 const CheckinPage = lazy(() => import('../life/Checkin').then((m) => ({ default: m.CheckinPage })));
-const NewsPage = lazy(() => import('../life/News').then((m) => ({ default: m.NewsPage })));
 const WishPage = lazy(() => import('../life/Games').then((m) => ({ default: m.WishPage })));
-const Market = lazy(() => import('../life/Market').then((m) => ({ default: m.Market })));
 const Diary = lazy(() => import('../life/Diary').then((m) => ({ default: m.Diary })));
 const SubjectProblems = lazy(() => import('./SavedProblems').then((m) => ({ default: m.SubjectProblems })));
 const Solve = lazy(() => import('./Solve').then((m) => ({ default: m.Solve })));
@@ -297,8 +294,6 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (p0 === 'travel') content = <Travel sub={path[1]} />;
   else if (area === 'hobby') content = <Hobby sub={path[1]} sub2={path[2]} />;
   else if (area === 'diary') content = <Diary sub={path[1]} />;
-  else if (area === 'market') content = <Market sub={path[1]} />;
-  else if (area === 'news') content = <NewsPage sub={path[1]} />;
   else if (area === 'ai' && path[1] === 's' && path[2]) content = <SubjectProblems subject={path[2]} />;
   else if (area === 'ai') content = <Solve open={path[1]} />;
   else if (tab === 'planner') content = <PlannerPage />;
@@ -377,8 +372,6 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
             <span className="st-tab-short">메인</span>
           </button>
           {(p0 === 'movies' ? MOVIE_ITEMS : isChamp ? champItems(path[2] ?? '', (path[3] ?? '').split('-')[1] ?? '') : p0 === 'games' ? GAME_ITEMS : p0 === 'travel' ? TRAVEL_ITEMS : isNba ? NBA_ITEMS : p0 === 'basketball' ? BASKETBALL_ITEMS : AREA_ITEMS[area])
-            // 암시장은 열려 있을 때만 (또는 지금 그 화면일 때)
-            .filter((it) => area !== 'market' || it.key !== 'black' || path[1] === 'black' || blackOpen(d, today).open)
             .map((it) => {
             const on = (p0 === 'movies' ? movieItem(path[1]) : isChamp ? champItem(path[3]) : p0 === 'games' ? gameItem(path[1]) : p0 === 'travel' ? travelItem(path[1]) : isNba ? nbaItem(path[2]) : p0 === 'basketball' ? basketballItem(path[1]) : activeItem(area, path[1], p0)) === it.key;
             return (

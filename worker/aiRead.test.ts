@@ -81,25 +81,6 @@ describe('시험 범위 사진 읽기 결과', () => {
   });
 });
 
-describe('세계 뉴스', () => {
-  it('Guardian 응답 읽기 · 번역 줄 읽기', async () => {
-    const { parseGuardian, readNewsTranslate, guardianUrl } = await import('./news');
-    const items = parseGuardian({ response: { results: [{ id: 'world/1', webTitle: 'A &amp; B', webUrl: 'https://www.theguardian.com/world/1', sectionName: 'World news', webPublicationDate: '2026-11-06T01:00:00Z', fields: { trailText: '<p>Hi</p>', thumbnail: 'https://media.guim.co.uk/x.jpg' } }, { id: 'x', webTitle: 'bad', webUrl: 'https://evil.com' }] } });
-    expect(items).toEqual([{ id: 'world/1', title: 'A & B', trail: 'Hi', url: 'https://www.theguardian.com/world/1', section: 'World news', at: '2026-11-06T01:00:00Z', thumb: 'https://media.guim.co.uk/x.jpg' }]);
-    expect(readNewsTranslate('1T: 가와 나\n1S: 안녕\n2T: 둘\n2S: -', 2)).toEqual([{ title: '가와 나', trail: '안녕' }, { title: '둘', trail: '' }]);
-    expect(guardianUrl('k', 'world')).toContain('section=world');
-    expect(guardianUrl('k', 'all')).not.toContain('section=');
-  });
-});
-
-describe('국내 뉴스', () => {
-  it('Google 뉴스 RSS 읽기', async () => {
-    const { parseGoogleNews } = await import('./news');
-    const xml = `<rss><channel><item><title>제목 &amp; 하나 - 연합뉴스</title><link>https://news.google.com/rss/articles/AB?oc=5</link><guid isPermaLink="false">AB</guid><pubDate>Fri, 06 Nov 2026 11:00:00 GMT</pubDate><source url="https://www.yna.co.kr">연합뉴스</source></item><item><title>나쁜 것</title><link>https://evil.com/x</link></item></channel></rss>`;
-    expect(parseGoogleNews(xml)).toEqual([{ id: 'AB', title: '제목 & 하나', trail: '', url: 'https://news.google.com/rss/articles/AB?oc=5', section: '연합뉴스', at: '2026-11-06T11:00:00.000Z' }]);
-  });
-});
-
 describe('과거의 나 (일기 묻기)', async () => {
   const { parseDiaryAsk, diaryAskBody } = await import('./aiRead');
   it('보낸 일기에 없는 날짜는 버린다', () => {
