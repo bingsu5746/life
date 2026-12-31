@@ -10,13 +10,15 @@ export const TABS = [
   { key: 'words', label: '단어' },
   { key: 'translate', label: '번역' },
   { key: 'time', label: '기록' },
-  { key: 'life', label: '할 일·습관', short: '할 일' },
+  { key: 'habits', label: '습관' },
+  { key: 'life', label: '할 일' },
 ] as const;
 
-/** 공부 모드의 메뉴: 기록(첫 화면) · 단어 두 칸만 (사용자 요청). 나머지 화면은 숨김 — 주소로는 열리고, 설정에서 공부 모드를 끄면 다 보인다 */
+/** 공부 모드의 메뉴: 기록(첫 화면) · 단어 · 습관 세 칸만 (사용자 요청). 나머지 화면은 숨김 — 주소로는 열리고, 설정에서 공부 모드를 끄면 다 보인다 */
 export const STUDY_NAV: { key: string; label: string; icon: string; to: string }[] = [
   { key: 'time', label: '기록', icon: 'time', to: '/' },
   { key: 'words', label: '단어', icon: 'words', to: '/words' },
+  { key: 'habits', label: '습관', icon: 'habits', to: '/habits' },
 ];
 /** 예전 공부 모드 메뉴 (숨김): 오늘 · 플래너 · 문제집 · 복습 · 성적 */
 export const STUDY_NAV_HIDDEN: { key: string; label: string; icon: string; to: string }[] = [
@@ -28,7 +30,7 @@ export const STUDY_NAV_HIDDEN: { key: string; label: string; icon: string; to: s
 ];
 export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
   { label: 'AI 문제 풀이', icon: 'area-ai', to: '/ai' },
-  { label: '할 일 · 습관', icon: 'life', to: '/life' },
+  { label: '할 일', icon: 'life', to: '/life' },
   { label: '통계', icon: 'chart', to: '/week' },
   { label: '하루 마감', icon: 'moon', to: '/checkin' },
   { label: '번역', icon: 'translate', to: '/translate' },
@@ -38,6 +40,13 @@ export const STUDY_MORE: { label: string; icon: string; to: string }[] = [
   { label: '전체 오늘 화면', icon: 'today', to: '/study' },
   { label: '설정', icon: 'settings', to: '/settings' },
 ];
+/** 습관 안에서의 메뉴 (앞에 돌아가는 칸이 하나 더 붙는다) */
+export const HABIT_ITEMS: { key: string; label: string; icon: string; to: string }[] = [
+  { key: 'today', label: '오늘', icon: 'habits', to: '/habits' },
+  { key: 'month', label: '달', icon: 'exams', to: '/habits/month' },
+  { key: 'sleep', label: '잠', icon: 'moon', to: '/habits/sleep' },
+];
+export const habitItem = (sub?: string) => (sub === 'month' || sub === 'sleep' ? sub : 'today');
 /** 공부 모드에서 시험 메뉴에서 뺄 칸 (정시: 수행평가 · 내신 목표) */
 export const STUDY_MODE_HIDE_EXAM = ['tasks', 'goal'];
 
@@ -204,7 +213,7 @@ export const SETTING_CATS = [
   { key: 'school', label: '학교', icon: 'exams' },
   { key: 'life', label: '운동·돈·취미', icon: 'area-hobby' },
   { key: 'notify', label: '알림', icon: 'bell' },
-  { key: 'data', label: '백업', icon: 'save' },
+  { key: 'data', label: '백업·연동', icon: 'save' },
 ] as const;
 
 /** 공부 › 시험 안에서의 메뉴 (공부로 돌아가기 + 시험 · 수행평가 · 성적 · 내신 목표 · 목표 대학 · 채점) */

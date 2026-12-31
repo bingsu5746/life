@@ -1943,80 +1943,6 @@ input[type='range'] {
   color: var(--text);
 }
 
-.st-habits {
-  display: grid;
-  gap: 6px;
-  overflow-x: auto;
-}
-
-.st-habit-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 1fr) repeat(7, 28px) 40px;
-  gap: 4px;
-  align-items: center;
-}
-
-.st-habit-row.head small {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
-.st-habit-row.head small.today {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.st-habit-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  background: none;
-  font-weight: 500;
-  text-align: left;
-  padding: 4px 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.st-hcell {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 0.8rem;
-  transition: background 0.12s;
-}
-
-.st-hcell:hover {
-  border-color: var(--line-strong);
-}
-
-.st-hcell.on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.st-hcell.off {
-  opacity: 0.3;
-}
-
-.st-hcell.today {
-  border-color: var(--accent);
-}
-
-.st-streak {
-  font-weight: 600;
-  font-size: 0.82rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 /* --- 창 (Sheet) --- */
 .st-sheet-bg {
   position: fixed;
@@ -4923,18 +4849,6 @@ body {
 }
 .dy-form-row {
   align-items: flex-start;
-}
-
-.hb-weekdays {
-  margin-top: 8px;
-}
-.hb-weekdays summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-.hb-weekdays > * {
-  margin-top: 8px;
 }
 
 /* 영화 시상식 화면 */
@@ -11169,9 +11083,286 @@ body.focus-on {
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
-/* 공부 모드: 기록 · 단어 두 칸 */
+/* 공부 모드: 기록 · 단어 · 습관 */
 .st-card.st-more-mode {
   margin-top: 0;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+/* 습관 (HabitsPage.tsx · Citadel.tsx) */
+.hb {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.ct {
+  position: relative;
+  height: min(46svh, 440px);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(#1a0a18, #4a1526 45%, #a53b35 76%, #ec8a58);
+}
+.ct > svg {
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ct .w {
+  fill: #160610;
+  transition: fill 0.5s;
+}
+.ct .w.on {
+  fill: var(--c, #ffd07a);
+}
+.ct .g {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.ct .g.on {
+  opacity: 0.55;
+}
+.ct .beacon,
+.ct .dawn {
+  opacity: 0;
+  transition: opacity 1.6s;
+}
+.ct.full .beacon {
+  opacity: 1;
+}
+.ct.full .dawn {
+  opacity: 0.4;
+}
+.ct .rays {
+  transform-origin: 400px 306px;
+}
+.ct.full .rays {
+  animation: ct-spin 60s linear infinite;
+}
+@keyframes ct-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ct-spark,
+.ct-lantern {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0;
+}
+.ct-lantern {
+  position: absolute;
+  z-index: 1;
+  width: 12px;
+  height: 16px;
+  border-radius: 6px 6px 3px 3px;
+  background: #ffd98a;
+  box-shadow: 0 0 18px 5px #ff9c5a;
+}
+.st-page.hb-panel {
+  max-width: none;
+  padding-top: 18px;
+}
+.hb-day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+.hb-day h2 {
+  min-width: 3.2em;
+  text-align: center;
+}
+.hb-prev svg {
+  transform: rotate(180deg);
+}
+.hb-day button:disabled {
+  opacity: 0.25;
+}
+.hb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hb-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hb-check {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+}
+.hb-check i {
+  flex: none;
+  width: 18px;
+  height: 24px;
+  border-radius: 9px 9px 3px 3px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition:
+    background 0.25s,
+    box-shadow 0.25s;
+}
+.hb-check[aria-checked='true'] i {
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+.hb-check span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hb-check small {
+  flex: none;
+  color: var(--muted);
+}
+.hb-more summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hb-rest {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.hb-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px 6px;
+  text-align: center;
+  align-content: start;
+}
+.hb-cal small {
+  color: var(--muted);
+}
+.hb-cal button {
+  aspect-ratio: 3 / 4;
+  padding: 0 0 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px 999px 6px 6px;
+  background: linear-gradient(to top, #ffd07a var(--p), var(--soft) 0);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.hb-cal button.lit {
+  color: #2a0d12;
+}
+.hb-cal button.full {
+  box-shadow: 0 0 12px color-mix(in srgb, #ffd07a 60%, transparent);
+}
+.hb-cal button.now {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.hb-cal button:disabled {
+  opacity: 0.45;
+}
+.hb-bars {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.hb-bar {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.hb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.hb-sleep {
+  width: 100%;
+  display: block;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #4a1526, #1a0a18 22%, #1d0d24 50%, #6b2a35 76%, #e08a58);
+  user-select: none;
+}
+.hb-sleep text {
+  fill: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.hb-sleep .tick {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.hb-knob {
+  cursor: grab;
+  touch-action: none;
+}
+.hb-knob:focus {
+  outline: none;
+}
+.hb-knob:focus-visible circle:first-child {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.hb-knob.empty {
+  opacity: 0.55;
+}
+.hb-nights {
+  display: grid;
+  gap: 10px;
+}
+.hb-night {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 84px;
+  gap: 10px;
+  align-items: center;
+}
+.hb-night > div {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.hb-night i {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: #ffd07a;
+}
+.hb-night > :last-child {
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct.full .rays {
+    animation: none;
+  }
 }

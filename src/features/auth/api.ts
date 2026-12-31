@@ -814,6 +814,10 @@ export const parentLinkOn = () => call<{ on: boolean }>('parent/link').then((r) 
 /** 새 링크 (예전 링크는 꺼진다). 토큰은 이때 한 번만 받는다 */
 export const parentLinkNew = () => call<{ token: string }>('parent/link', 'POST', {}).then((r) => r.token);
 export const parentLinkOff = () => call<{ ok: true }>('parent/link', 'DELETE', {});
+/** 앱 연동 코드 (플래너 · 여가 앱이 오늘 습관 수 · 여행 장소를 읽을 때). 새로 만들면 예전 코드는 꺼진다 */
+export const appLinkOn = () => call<{ on: boolean }>('link/code').then((r) => r.on);
+export const appLinkNew = () => call<{ token: string }>('link/code', 'POST', {}).then((r) => r.token);
+export const appLinkOff = () => call<{ ok: true }>('link/code', 'DELETE', {});
 export const parentInbox = () => call<{ items: ParentInboxItem[] }>('parent/inbox', 'GET', undefined, 15_000).then((r) => r.items);
 export const parentAck = (ids: string[]) => call<{ ok: true }>('parent/inbox', 'POST', { ids });
 /** 부모님 화면에서 보내기 (로그인 없음) */

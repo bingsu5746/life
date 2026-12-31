@@ -37,6 +37,7 @@ const ParentLinkPage = lazy(() => import('./ParentLink').then((m) => ({ default:
 const StudyHome = lazy(() => import('./CsatPlanner').then((m) => ({ default: m.StudyHome })));
 const MathRoom = lazy(() => import('./MathRoom').then((m) => ({ default: m.MathRoom })));
 const Books = lazy(() => import('./Books').then((m) => ({ default: m.Books })));
+const HabitsPage = lazy(() => import('./HabitsPage').then((m) => ({ default: m.HabitsPage })));
 const Life = lazy(() => import('./Life').then((m) => ({ default: m.Life })));
 import { askedSubjects, useVaultCounts, VAULT_ITEMS, vaultItem } from './vault';
 const Review = lazy(() => import('./Review').then((m) => ({ default: m.Review })));
@@ -78,6 +79,7 @@ const PRELOAD = [
   () => import('../life/Diary'),
   () => import('./Today'),
   () => import('./Books'),
+  () => import('./HabitsPage'),
   () => import('./Life'),
   () => import('./Review'),
   () => import('./Settings'),
@@ -89,7 +91,8 @@ const PRELOAD = [
 ];
 
 import { STUDY_MODE_AREAS, useStudyMode } from '../../lib/studyMode';
-import { STUDY_NAV, STUDY_MORE, STUDY_MODE_HIDE_EXAM } from './tabs';
+import { HABIT_ITEMS, habitItem, STUDY_NAV, STUDY_MORE, STUDY_MODE_HIDE_EXAM } from './tabs';
+import { autoChecks } from './habits';
 import { HABITS_V, migrateHabits } from './csatPlan';
 import { applyParentItems, unmatchedProgress } from './parentInbox';
 import { isLoggedIn, parentAck, parentInbox } from '../auth/api';
@@ -176,6 +179,12 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
       document.removeEventListener('visibilitychange', on);
     };
   }, [loggedIn, syncReady, today]);
+  // 습관: 공부 시간 · 단어 기록으로 저절로 체크 (오늘 직접 푼 것은 다시 체크하지 않는다)
+  useEffect(() => {
+    if (!syncReady) return;
+    const auto = autoChecks(d, words, today);
+    if (auto.length) putMany(auto.map((h) => ({ c: 'habits' as const, item: h as never })));
+  }, [d, words, today, syncReady]);
   // 반복 할 일: 오늘 것을 만든다
   useEffect(() => {
     if (!syncReady) return;
@@ -303,7 +312,8 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
   else if (tab === 'words') content = <Words id={id} sub={sub} />;
   else if (tab === 'review') content = <Review sub={id} />;
   else if (tab === 'time') content = <Time sub={id} />;
-  else if (tab === 'life') content = <Life sub={id} />;
+  else if (tab === 'habits') content = <HabitsPage sub={id} />;
+  else if (tab === 'life') content = <Life />;
   else if (tab === 'settings') content = <Settings cat={path[1]} />;
   else if (tab === 'translate') content = <Translate loggedIn={loggedIn} onLogin={onLogin} />;
   else if (tab === 'exams') content = <Exams id={id} sub={sub} />;
@@ -332,7 +342,7 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
           })}
         </nav>
       )}
-      {!running && studyMode && ((area === 'home' && !isWeek && !isInsights && p0 !== 'calendar') || (area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams')) && <StudyModeNav active={!p0 ? 'time' : area === 'study' ? tab : ''} />}
+      {!running && studyMode && ((area === 'home' && !isWeek && !isInsights && p0 !== 'calendar') || (area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams' && tab !== 'habits')) && <StudyModeNav active={!p0 ? 'time' : area === 'study' ? tab : ''} />}
       {!running && !studyMode && area === 'home' && !isWeek && !isInsights && p0 !== 'calendar' && (
         <nav className="st-nav" aria-label="영역">
           {AREAS.filter((a) => (a.key === 'home' || !d.settings.hiddenAreas?.includes(a.key)) && (!studyMode || STUDY_MODE_AREAS.includes(a.key))).map((a) => (
@@ -404,8 +414,9 @@ export function Study({ path, loggedIn, syncReady = true, onLogin }: { path: str
         </nav>
       )}
       {!running && tab === 'review' && <VaultNav sub={id} />}
+      {!running && tab === 'habits' && <HabitNav sub={id} />}
       {!running && tab === 'exams' && <ExamNav id={id} />}
-      {!running && !studyMode && area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams' && (
+      {!running && !studyMode && area === 'study' && tab !== 'settings' && tab !== 'review' && tab !== 'exams' && tab !== 'habits' && (
         <nav className="st-nav" aria-label="공부 메뉴">
           <button className="st-tab st-tab-home" onClick={() => go('/')}>
             <Icon name="area-home" />
@@ -586,6 +597,28 @@ function ExamNav({ id }: { id?: string }) {
           <Icon name={it.icon} />
           <span className="st-tab-label">{it.label}</span>
           <span className="st-tab-short">{it.short}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** 습관 화면 옆(폰은 아래) 메뉴: 오늘 · 달 · 잠 */
+function HabitNav({ sub }: { sub?: string }) {
+  const on = habitItem(sub);
+  const studyMode = useStudyMode();
+  return (
+    <nav className="st-nav" aria-label="습관 메뉴">
+      <button className="st-tab" onClick={() => go(studyMode ? '/' : '/study')}>
+        <Icon name={studyMode ? 'time' : 'area-study'} />
+        <span className="st-tab-label">{studyMode ? '기록으로' : '공부로'}</span>
+        <span className="st-tab-short">{studyMode ? '기록' : '공부'}</span>
+      </button>
+      {HABIT_ITEMS.map((it) => (
+        <button key={it.key} className={`st-tab ${on === it.key ? 'on' : ''}`} aria-current={on === it.key ? 'page' : undefined} onClick={() => go(it.to)}>
+          <Icon name={it.icon} />
+          <span className="st-tab-label">{it.label}</span>
+          <span className="st-tab-short">{it.label}</span>
         </button>
       ))}
     </nav>

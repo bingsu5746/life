@@ -1,37 +1,31 @@
-// 습관: 하는 날 · 연속 일수 (4단계)
+// 습관: 하는 날 · 이번 달 횟수 · 저절로 체크 · 요일별 달성률
 import { addDays, weekday } from './dates';
-import type { DateStr, Habit } from './model';
+import { alive, type DateStr, type Habit, type StudyData, type WordsData } from './model';
 
 export const habitOn = (h: Pick<Habit, 'weekdays'>, date: DateStr) => !h.weekdays.length || h.weekdays.includes(weekday(date));
 
-/**
- * 연속 일수: 하는 날만 세고, 하지 않는 요일은 건너뛴다.
- * 오늘은 아직 안 했어도 끊긴 것으로 보지 않는다 (어제까지 이어졌으면 그 수).
- */
-export function streak(h: Pick<Habit, 'weekdays' | 'checks' | 'created'>, today: DateStr): number {
-  const checks = new Set(h.checks);
-  let n = 0;
-  let d = today;
-  if (habitOn(h, d) && !checks.has(d)) d = addDays(d, -1);
-  for (let i = 0; i < 1000 && d >= h.created; i++, d = addDays(d, -1)) {
-    if (!habitOn(h, d)) continue;
-    if (!checks.has(d)) break;
-    n++;
-  }
-  return n;
-}
+/** 그날 하기로 한 습관 (만든 날부터, 숨긴 것은 빼고). 만든 순서대로 */
+export const habitsOf = (d: Pick<StudyData, 'habits'>, date: DateStr): Habit[] =>
+  alive(d.habits)
+    .filter((h) => !h.archived && date >= h.created && habitOn(h, date))
+    .sort(byMade);
+export const byMade = (a: Habit, b: Habit) => a.created.localeCompare(b.created) || (a.made ?? 0) - (b.made ?? 0) || a.id.localeCompare(b.id);
 
-/** 가장 길었던 연속 */
-export function bestStreak(h: Pick<Habit, 'weekdays' | 'checks' | 'created'>, today: DateStr): number {
-  const checks = new Set(h.checks);
-  let best = 0;
-  let cur = 0;
-  for (let d = h.created; d <= today; d = addDays(d, 1)) {
-    if (!habitOn(h, d)) continue;
-    if (checks.has(d)) best = Math.max(best, ++cur);
-    else if (d !== today) cur = 0;
-  }
-  return best;
+/** 그달에 한 횟수 (date 까지). 끊기면 의욕이 떨어지는 연속 일수 대신 쓴다 */
+export const monthCount = (h: Pick<Habit, 'checks'>, date: DateStr) => h.checks.filter((c) => c.slice(0, 7) === date.slice(0, 7) && c <= date).length;
+
+/** 저절로 체크할 습관: 오늘 공부 시간 · 답한 단어 수가 정한 만큼이면. 오늘 직접 푼 것(log 가 음수)은 건드리지 않는다 */
+export function autoChecks(d: Pick<StudyData, 'habits' | 'sessions'>, words: WordsData, today: DateStr, now = Date.now()): Habit[] {
+  const due = habitsOf(d, today).filter((h) => h.auto && !h.checks.includes(today) && !((h.log?.[today] ?? 0) < 0));
+  if (!due.length) return [];
+  let min: number | undefined;
+  let seen: number | undefined;
+  return due
+    .filter((h) => {
+      if (h.auto!.kind === 'study') return (min ??= alive(d.sessions).reduce((a, s) => a + (s.date === today ? s.minutes : 0), 0)) >= h.auto!.n;
+      return (seen ??= alive(words).filter((w) => w.seen === today).length) >= h.auto!.n;
+    })
+    .map((h) => toggleHabit(h, today, now));
 }
 
 /** 체크 기록은 최근 400일치만 */

@@ -105,7 +105,7 @@ export function LifeWeekPage({ day, monthly }: { day?: string; monthly?: boolean
           <b>{won(w.spent.now)}</b>
           <Delta now={w.spent.now} prev={w.spent.prev} fmt={won} lowerBetter word={prevWord} />
         </button>
-        <button className="lw-card" onClick={() => go('/life')}>
+        <button className="lw-card" onClick={() => go('/habits')}>
           <small>습관 · 할 일</small>
           <b>{w.habits.due ? pct(w.habits.done, w.habits.due) : '—'}</b>
           <small className="st-muted">끝낸 할 일 {w.todos}개</small>

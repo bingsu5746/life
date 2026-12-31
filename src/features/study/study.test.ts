@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apportion, slice, snapToUnits } from './allocate';
 import { addDays, daysBetween, diffDays, studyDate, weekday } from './dates';
-import { bestStreak, streak } from './habits';
+import { autoChecks, monthCount, toggleHabit } from './habits';
 import { mergeStudy, mergeWords } from './merge';
 import { DEFAULT_SETTINGS, emptyStudy, type Exam, type Review, type Plan, type Tutor, type Word, type WordList } from './model';
 import { compress, doneSet, expand, rangeText } from './pages';
@@ -350,12 +350,21 @@ describe('timer', () => {
 });
 
 describe('habits', () => {
-  it('연속 일수: 하지 않는 요일은 건너뛰고, 오늘 아직 안 했어도 끊기지 않음', () => {
-    const h = { weekdays: [1, 3, 5], checks: ['2026-10-12', '2026-10-14', '2026-10-16'], created: '2026-10-01' };
-    expect(streak(h, '2026-10-19')).toBe(3);
-    expect(streak({ ...h, checks: [...h.checks, '2026-10-19'] }, '2026-10-19')).toBe(4);
-    expect(streak(h, '2026-10-21')).toBe(0);
-    expect(bestStreak({ ...h, checks: [...h.checks, '2026-10-19'] }, '2026-10-21')).toBe(4);
+  const h = { id: 'h', name: '공부', icon: '', weekdays: [], checks: ['2026-09-30', '2026-10-01', '2026-10-05'], created: '2026-09-01', updatedAt: 1 };
+  it('이번 달 횟수: 그달 것만, 그날까지', () => {
+    expect(monthCount(h, '2026-10-05')).toBe(2);
+    expect(monthCount(h, '2026-10-04')).toBe(1);
+  });
+  it('저절로 체크: 공부 시간 · 답한 단어 수를 채우면. 직접 푼 것은 다시 체크하지 않는다', () => {
+    const day = '2026-10-06';
+    const sessions = { a: { id: 'a', start: 0, end: 0, minutes: 40, date: day, kind: 'watch' as const, updatedAt: 1 }, b: { id: 'b', start: 0, end: 0, minutes: 20, date: day, kind: 'watch' as const, updatedAt: 1 } };
+    const s = { ...h, auto: { kind: 'study' as const, n: 60 } };
+    const got = autoChecks({ habits: { h: s }, sessions }, {}, day, 5);
+    expect(got[0].checks).toContain(day);
+    expect(autoChecks({ habits: { h: { ...s, auto: { kind: 'study', n: 61 } } }, sessions }, {}, day)).toEqual([]);
+    expect(autoChecks({ habits: { h: toggleHabit(got[0], day, 9) }, sessions }, {}, day)).toEqual([]);
+    const w = { id: 'w', listId: 'l', term: 'a', meaning: 'b', order: 1, box: 1, due: day, wrong: 0, seen: day, updatedAt: 1 };
+    expect(autoChecks({ habits: { h: { ...h, auto: { kind: 'words', n: 1 } } }, sessions: {} }, { w }, day)).toHaveLength(1);
   });
 });
 

@@ -559,6 +559,8 @@ const FIX: Record<Collection, Fix> = {
     created: optDate(x.created) ?? '2000-01-01',
     archived: x.archived === true ? true : undefined,
     morning: x.morning === true ? true : undefined,
+    made: optNum(x.made),
+    auto: isObj(x.auto) && (x.auto.kind === 'study' || x.auto.kind === 'words') && Number.isFinite(x.auto.n) ? { kind: x.auto.kind, n: Math.round(cl(x.auto.n, 1, 1440, 30)) } : undefined,
   }),
   assessments: (x) => (isDate(x.due) ? { ...x, subjectId: str(x.subjectId), title: str(x.title, '수행평가'), steps: lines(x.steps), done: bool(x.done), memo: optStr(x.memo), created: num(x.created) } : null),
   blanks: (x) => ({
@@ -960,6 +962,7 @@ const fixWord: Fix = (x) =>
         day: optNum(x.day) === undefined ? undefined : Math.max(0, Math.min(999, Math.round(x.day as number))),
         order: num(x.order),
         firstSeen: optDate(x.firstSeen),
+        seen: optDate(x.seen),
       }
     : null;
 

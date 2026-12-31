@@ -911,6 +911,8 @@ export interface Word extends Stamp, Review {
   order: number;
   /** 처음 익힌 날 */
   firstSeen?: DateStr;
+  /** 마지막으로 답한 날 (습관 「단어 n개」 자동 체크) */
+  seen?: DateStr;
   /** 예문: 문장 안의 그 단어(활용형)를 [ ] 로 감싼다. 예: They [abandoned] the car. */
   example?: { s: string; ko: string };
   /** 어디서 만난 단어인지 (예: 지문 제목) */
@@ -963,6 +965,10 @@ export interface Habit extends Stamp {
   archived?: boolean;
   /** 아침 루틴에 넣은 습관 */
   morning?: boolean;
+  /** 만든 시각 (같은 날 만든 것의 차례) */
+  made?: number;
+  /** 기록으로 저절로 체크: study 는 그날 공부 n분, words 는 그날 답한 단어 n개를 채우면 */
+  auto?: { kind: 'study' | 'words'; n: number };
 }
 
 export interface StudyData {

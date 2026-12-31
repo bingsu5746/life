@@ -60,7 +60,7 @@ export function addSession(s: Omit<StudySession, 'id' | 'updatedAt'>): Id | unde
 
 /** 단어 첫 답 저장 (상자) */
 export function answerWord(w: Word, correct: boolean, via: Via, mode: Mode, today: DateStr) {
-  putWords([firstAnswer(w, correct, via, mode, today, getStudy().settings)]);
+  putWords([{ ...firstAnswer(w, correct, via, mode, today, getStudy().settings), seen: today }]);
 }
 
 /** 새 단어 넣기 (순서는 그 목록의 끝에 이어서) */

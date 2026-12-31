@@ -1,6 +1,6 @@
 // 공부 설정: 과목 · 시험 · 쉬는 날 · 과외 날 비율 · 복습 간격 · 타이머
 import { StudyModeToggle } from '../life/StudyModeToggle';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HomeEditor } from '../life/Home';
 import { shortDate } from './dates';
 import { alive, newId, SUBJECT_COLORS, type StudyData, type Subject } from './model';
@@ -13,7 +13,7 @@ import { NotifyTime } from '../life/NotifyTime';
 import { DEFAULT_PLACE } from '../life/weather';
 import { DIARY_PARTS, formOf } from '../life/diaryForm';
 import { disableNotify, enableNotify, localTimes, notifySupported } from './notify';
-import { isLoggedIn, notifyTest } from '../auth/api';
+import { appLinkNew, appLinkOff, appLinkOn, isLoggedIn, notifyTest } from '../auth/api';
 import { getStudy, put, remove, resetLocal, setSettings, useStudy } from './store';
 import { confirmDelete, Field, go, NumInput, subjectsOf, TextInput, toast, useToday, WeekdayPicker } from './ui';
 
@@ -255,6 +255,7 @@ export function Settings({ cat: cat0 }: { cat?: string }) {
       )}
       {cat === 'data' && (
         <>
+          <AppLink />
           <section className="st-card st-form">
             <h3 className="st-h">백업</h3>
             <div className="st-row">
@@ -336,6 +337,57 @@ function subjectUse(d: StudyData, id: string): string {
     .filter(([, n]) => n > 0)
     .map(([label, n]) => `${label} ${n}개`);
   return parts.length ? `이 과목으로 넣은 ${parts.join(' · ')}는 지워지지 않고 과목 없이 남아요.` : '';
+}
+
+/** 앱 연동 코드: 내 플래너 · 여가 앱에 붙여 넣으면 오늘 습관 수와 여행 장소를 읽는다 (읽기만) */
+function AppLink() {
+  const logged = isLoggedIn();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    if (logged) void appLinkOn().then(setOn, () => setOn(null));
+  }, [logged]);
+  const fail = (e: unknown) => toast(e instanceof Error ? e.message : '하지 못했어요');
+  async function make() {
+    if (on && !window.confirm('새 코드를 만들면 예전 코드는 쓸 수 없어요. 플래너와 여가 앱에 다시 넣어야 해요. 만들까요?')) return;
+    try {
+      setCode(await appLinkNew());
+      setOn(true);
+    } catch (e) {
+      fail(e);
+    }
+  }
+  return (
+    <section className="st-card st-form">
+      <h3 className="st-h">앱 연동 코드</h3>
+      <p className="st-hint">플래너와 여가 앱의 설정에 넣으면 오늘 습관 수와 여행 장소만 읽어요. 일기 · 돈 · 성적은 볼 수 없어요.</p>
+      {!logged ? (
+        <p className="st-muted">로그인한 뒤에 만들 수 있어요.</p>
+      ) : (
+        <>
+          {code && (
+            <div className="pl-link">
+              <code>{code}</code>
+              <button className="btn btn-primary btn-sm" onClick={() => void navigator.clipboard.writeText(code).then(() => toast('코드를 복사했어요'), fail)}>
+                복사
+              </button>
+              <small className="st-muted">이 화면을 나가면 다시 볼 수 없어요.</small>
+            </div>
+          )}
+          <div className="st-row">
+            <button className="btn btn-sm" onClick={() => void make()}>
+              {on ? '새 코드 만들기' : '코드 만들기'}
+            </button>
+            {on && (
+              <button className="st-link st-danger" onClick={() => window.confirm('연동을 끌까요?') && void appLinkOff().then(() => (setOn(false), setCode('')), fail)}>
+                끄기
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
 /** 폰·PC 알림: 정한 시각에 오늘 할 것 · 내일 준비 */

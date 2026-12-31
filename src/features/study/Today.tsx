@@ -6,7 +6,7 @@ import { SchoolToday } from './SchoolPanel';
 import { todayExamItems } from './examPlan';
 import { useMemo, useState } from 'react';
 import { addDays, dday, longDate, shortDate, weekStart } from './dates';
-import { habitOn, streak, toggleHabit } from './habits';
+import { habitOn, monthCount, toggleHabit } from './habits';
 import { alive, type Habit, type Todo } from './model';
 import { rangeText } from './pages';
 import { dueToday } from './review';
@@ -435,7 +435,6 @@ function TodoRow({ t, today }: { t: Todo; today: string }) {
 
 function HabitRow({ h, today }: { h: Habit; today: string }) {
   const on = h.checks.includes(today);
-  const s = streak(h, today);
   return (
     <div className="st-item">
       <Check on={on} label={`${h.name} 했어요`} onClick={() => put('habits', toggleHabit(h, today))} />
@@ -443,7 +442,7 @@ function HabitRow({ h, today }: { h: Habit; today: string }) {
         <div className={`st-item-title ${on ? 'done' : ''}`}>
           {h.icon} {h.name}
         </div>
-        <div className="st-item-sub">{s > 0 ? `${s}일 연속` : '오늘부터 시작'}</div>
+        <div className="st-item-sub">이번 달 {monthCount(h, today)}회</div>
       </div>
     </div>
   );
